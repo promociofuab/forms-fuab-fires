@@ -1,0 +1,132 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Csrf;
+use App\Env;
+use App\FormSchema;
+use App\LeadService;
+use App\Repo\Forms;
+use App\Repo\Submissions;
+
+/** Formularis públics: /f/{slug}. No requereixen autenticació. */
+final class PublicForm
+{
+    private const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+    public function handle(string $slug): void
+    {
+        send_security_headers(Env::get('FORM_FRAME_ANCESTORS', '*'));
+        header('Cache-Control: no-store');
+
+        $form = Forms::findBySlug($slug);
+        if ($form === null || !$form['is_active']) {
+            http_response_code(404);
+            render('public/unavailable', ['title' => 'Formulari no disponible'], 'public/layout');
+            return;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->submit($form);
+            return;
+        }
+
+        if (isset($_GET['enviat'])) {
+            render('public/thanks', ['form' => $form, 'title' => $form['title']], 'public/layout');
+            return;
+        }
+
+        $this->show($form, $this->prefill($form), [], null, [
+            'referer' => mb_substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 500),
+            'utm' => $this->utmFrom($_GET),
+        ]);
+    }
+
+    private function submit(array $form): void
+    {
+        $input = is_array($_POST['f'] ?? null) ? $_POST['f'] : [];
+        $tracking = [
+            'referer' => mb_substr((string) ($_POST['_ref'] ?? ''), 0, 500),
+            'utm' => $this->utmFrom(is_array($_POST['_utm'] ?? null) ? $_POST['_utm'] : []),
+        ];
+
+        // Trampa per a bots: camp invisible que una persona mai no omple
+        if (!empty($_POST['_hp'])) {
+            redirect(path('/f/' . $form['slug']) . '?enviat=1');
+        }
+
+        if (!Csrf::checkFormToken($form['id'], $_POST['_t'] ?? null)) {
+            http_response_code(422);
+            $this->show($form, $input, [], "No s'ha pogut enviar el formulari: ha caducat o s'ha enviat massa ràpid. Revisa les dades i torna-ho a provar.", $tracking);
+            return;
+        }
+
+        $ipHash = hash_hmac('sha256', client_ip(), Env::require('APP_SECRET'));
+        if (Submissions::countRecent($form['id'], $ipHash, 600) >= Env::int('FORM_RATE_LIMIT', 5)) {
+            http_response_code(429);
+            $this->show($form, $input, [], 'Has fet massa enviaments en poca estona. Espera uns minuts i torna-ho a provar.', $tracking);
+            return;
+        }
+
+        [$data, $errors] = FormSchema::validate($form['fields'], $input);
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->show($form, $input, $errors, 'Revisa els camps marcats.', $tracking);
+            return;
+        }
+
+        $meta = $tracking + [
+            'submitted_at' => now(),
+            'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300),
+        ];
+        $id = Submissions::create($form['id'], $data, $meta, $ipHash);
+        // L'enviament ja és desat: si Odoo falla, es pot reintentar des del panell
+        LeadService::send($id);
+
+        if (!empty($form['redirect_url'])) {
+            render('public/redirect', ['form' => $form, 'title' => $form['title']], 'public/layout');
+            return;
+        }
+        redirect(path('/f/' . $form['slug']) . '?enviat=1');
+    }
+
+    private function show(array $form, array $values, array $errors, ?string $generalError, array $tracking): void
+    {
+        render('public/form', [
+            'form' => $form,
+            'title' => $form['title'],
+            'values' => $values,
+            'errors' => $errors,
+            'generalError' => $generalError,
+            'token' => Csrf::formToken($form['id']),
+            'tracking' => $tracking,
+        ], 'public/layout');
+    }
+
+    /** Valors inicials: els camps ocults es poden emplenar des de la URL (?nom_camp=valor). */
+    private function prefill(array $form): array
+    {
+        $values = [];
+        foreach ($form['fields'] as $f) {
+            if ($f['type'] === 'hidden') {
+                $q = $_GET[$f['name']] ?? null;
+                $values[$f['name']] = is_string($q) && $q !== '' ? mb_substr($q, 0, 255) : $f['default'];
+            } elseif ($f['default'] !== '') {
+                $values[$f['name']] = $f['default'];
+            }
+        }
+        return $values;
+    }
+
+    private function utmFrom(array $source): array
+    {
+        $utm = [];
+        foreach (self::UTM_KEYS as $key) {
+            if (isset($source[$key]) && is_string($source[$key]) && $source[$key] !== '') {
+                $utm[$key] = mb_substr($source[$key], 0, 200);
+            }
+        }
+        return $utm;
+    }
+}

@@ -1,0 +1,84 @@
+# Formularis FUAB → Odoo CRM
+
+Aplicació PHP per crear formularis públics que entren leads (`crm.lead`) a Odoo 17/18.
+El panell de gestió està protegit amb l'SSO de la UAB (CAS); els formularis són públics i es poden incrustar en qualsevol web.
+
+## Requisits
+
+- PHP 8.1 o superior, amb les extensions `pdo_sqlite` (o `pdo_mysql`), `curl`, `dom`, `mbstring` i (recomanada) `intl`
+- Apache amb `mod_rewrite` (o nginx, vegeu més avall)
+- Cap dependència de Composer
+
+## Estructura
+
+```
+public/            ← DocumentRoot (index.php, assets/)
+src/               ← codi (CAS, client Odoo, validació, controladors)
+templates/         ← plantilles del panell i dels formularis
+data/              ← base de dades SQLite i memòria cau (no ha de ser accessible per web)
+bin/               ← scripts de línia d'ordres (reintents)
+.env               ← configuració i claus (MAI al repositori)
+```
+
+## Instal·lació
+
+1. Copia el projecte al servidor i apunta el **DocumentRoot a `public/`**.
+   Si l'allotjament no ho permet, el `.htaccess` de l'arrel redirigeix a `public/` i bloqueja `.env`, `data/`, `src/`…
+2. Crea `.env` a partir de `.env.example` i omple:
+   - `APP_URL`: URL pública exacta (sense barra final)
+   - `APP_SECRET`: `openssl rand -hex 32`
+   - `ODOO_ENV` (`pre`/`pro`), `ODOO_URL[_PRE]`, `ODOO_DB[_PRE]`, `ODOO_LOGIN`, `ODOO_API_KEY[_PRE]`
+   - `ADMIN_USERS`: NIU/usuaris CAS que poden gestionar formularis, separats per comes
+3. Dona permisos d'escriptura a l'usuari del servidor web sobre `data/`.
+4. Les taules es creen soles a la primera petició.
+
+### SSO de la UAB (CAS)
+
+- Servidor: `CAS_BASE_URL=https://sso.uab.cat/cas` (protocol CAS 3, validació a `/p3/serviceValidate`).
+- El *service* que s'envia al CAS és `APP_URL/login`. **Cal demanar al servei d'identitat de la UAB que l'autoritzi**
+  (per a cada entorn: desenvolupament i producció).
+- Només els usuaris d'`ADMIN_USERS` accedeixen al panell. Un usuari no autoritzat veu un missatge amb el seu identificador
+  per poder-lo afegir.
+
+### Usuari d'integració a Odoo
+
+L'usuari `noreply@mercuri.uab.cat` necessita permisos de **CRM / Usuari** per crear leads, i de lectura sobre equips,
+etiquetes i UTM (per als desplegables de l'editor). La pàgina **Odoo** del panell comprova connexió i permisos.
+
+## Ús
+
+- **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i destinació a Odoo (equip, comercial, etiquetes, UTM).
+- Cada camp es pot mapar a un camp de `crm.lead` (`contact_name`, `email_from`, `phone`, `partner_name`, camps `x_`…).
+  Diversos camps cap al mateix camp s'hi concatenen (Nom + Cognoms → `contact_name`).
+  **Totes** les respostes queden també a les notes internes (`description`) del lead.
+- **Incrustació**: el panell genera el codi `<iframe>` amb alçada automàtica. Accepta `?utm_source=…` i valors per a camps ocults (`?nom_camp=valor`).
+- **Enviaments**: cada resposta es desa localment *abans* d'enviar-la a Odoo. Si Odoo falla, queda en estat *Error* i es pot reintentar
+  des del panell o automàticament:
+
+```
+*/15 * * * * php /ruta/al/projecte/bin/retry-failed.php
+```
+
+## Seguretat
+
+- Panell: sessió CAS, cookies `Secure`/`HttpOnly`/`SameSite=Lax`, CSRF a tots els POST, `frame-ancestors 'none'`.
+- Formularis públics: testimoni signat amb HMAC (caduca a 48 h i rebutja enviaments en menys de 3 s), camp trampa antibots,
+  límit d'enviaments per IP (`FORM_RATE_LIMIT`), IP desada només com a hash.
+- `FORM_FRAME_ANCESTORS` limita quins dominis poden incrustar els formularis (p. ex. `https://*.uab.cat`).
+- La clau API d'Odoo només viu al `.env` del servidor i mai s'envia al navegador.
+
+## Desenvolupament local
+
+```
+php -S localhost:8000 -t public public/index.php
+```
+
+Amb `APP_URL=http://localhost:8000`. Per provar l'SSO en local, `http://localhost:8000/login` també ha d'estar autoritzat al CAS.
+
+## nginx
+
+```
+root /ruta/al/projecte/public;
+location / { try_files $uri /index.php$is_args$args; }
+location ~ \.php$ { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; fastcgi_pass php-fpm; }
+```

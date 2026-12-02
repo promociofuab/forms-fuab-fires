@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+data/*
+!data/.htaccess
+!data/.gitkeep
+.DS_Store
+.vscode/

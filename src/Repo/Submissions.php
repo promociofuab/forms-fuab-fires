@@ -1,0 +1,119 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Repo;
+
+use App\Db;
+
+final class Submissions
+{
+    public const STATUSES = ['pending' => 'Pendent', 'sent' => 'A Odoo', 'error' => 'Error'];
+
+    public static function create(int $formId, array $data, array $meta, string $ipHash): int
+    {
+        $pdo = Db::pdo();
+        $pdo->prepare(
+            'INSERT INTO submissions (form_id, data_json, meta_json, ip_hash, status, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $formId,
+            json_encode($data, JSON_UNESCAPED_UNICODE),
+            json_encode($meta, JSON_UNESCAPED_UNICODE),
+            $ipHash,
+            'pending',
+            now(),
+            now(),
+        ]);
+        return (int) $pdo->lastInsertId();
+    }
+
+    public static function find(int $id): ?array
+    {
+        $st = Db::pdo()->prepare(
+            'SELECT s.*, f.title AS form_title, f.slug AS form_slug
+             FROM submissions s JOIN forms f ON f.id = s.form_id WHERE s.id = ?'
+        );
+        $st->execute([$id]);
+        $row = $st->fetch();
+        return $row ? self::hydrate($row) : null;
+    }
+
+    /** @return array{rows: list<array>, total: int} */
+    public static function search(?int $formId, ?string $status, int $limit, int $offset): array
+    {
+        $where = [];
+        $params = [];
+        if ($formId) {
+            $where[] = 's.form_id = ?';
+            $params[] = $formId;
+        }
+        if ($status !== null && isset(self::STATUSES[$status])) {
+            $where[] = 's.status = ?';
+            $params[] = $status;
+        }
+        $sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+        $pdo = Db::pdo();
+
+        $st = $pdo->prepare("SELECT COUNT(*) FROM submissions s $sqlWhere");
+        $st->execute($params);
+        $total = (int) $st->fetchColumn();
+
+        $st = $pdo->prepare(
+            "SELECT s.*, f.title AS form_title, f.slug AS form_slug
+             FROM submissions s JOIN forms f ON f.id = s.form_id
+             $sqlWhere ORDER BY s.id DESC LIMIT " . (int) $limit . ' OFFSET ' . (int) $offset
+        );
+        $st->execute($params);
+        return ['rows' => array_map([self::class, 'hydrate'], $st->fetchAll()), 'total' => $total];
+    }
+
+    /** Enviaments pendents o amb error, per reintentar-los. */
+    public static function retryable(int $maxAttempts): array
+    {
+        $st = Db::pdo()->prepare(
+            "SELECT id FROM submissions WHERE status <> 'sent' AND attempts < ? ORDER BY id"
+        );
+        $st->execute([$maxAttempts]);
+        return array_map('intval', $st->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    public static function countRecent(int $formId, string $ipHash, int $seconds): int
+    {
+        $st = Db::pdo()->prepare('SELECT COUNT(*) FROM submissions WHERE form_id = ? AND ip_hash = ? AND created_at >= ?');
+        $st->execute([$formId, $ipHash, date('Y-m-d H:i:s', time() - $seconds)]);
+        return (int) $st->fetchColumn();
+    }
+
+    public static function markSent(int $id, string $env, int $leadId): void
+    {
+        Db::pdo()->prepare(
+            "UPDATE submissions SET status = 'sent', odoo_env = ?, lead_id = ?, error = NULL,
+             attempts = attempts + 1, updated_at = ? WHERE id = ?"
+        )->execute([$env, $leadId, now(), $id]);
+    }
+
+    public static function markError(int $id, string $env, string $error): void
+    {
+        Db::pdo()->prepare(
+            "UPDATE submissions SET status = 'error', odoo_env = ?, error = ?,
+             attempts = attempts + 1, updated_at = ? WHERE id = ?"
+        )->execute([$env, mb_substr($error, 0, 2000), now(), $id]);
+    }
+
+    public static function countByForm(int $formId): int
+    {
+        $st = Db::pdo()->prepare('SELECT COUNT(*) FROM submissions WHERE form_id = ?');
+        $st->execute([$formId]);
+        return (int) $st->fetchColumn();
+    }
+
+    private static function hydrate(array $row): array
+    {
+        $row['id'] = (int) $row['id'];
+        $row['form_id'] = (int) $row['form_id'];
+        $row['data'] = json_decode((string) $row['data_json'], true) ?: [];
+        $row['meta'] = json_decode((string) ($row['meta_json'] ?? ''), true) ?: [];
+        unset($row['data_json'], $row['meta_json']);
+        return $row;
+    }
+}
