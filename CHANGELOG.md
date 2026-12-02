@@ -24,6 +24,9 @@ els seus enviaments queden en error (es poden reintentar des del panell un cop c
   Es busca pel nom, perquè els IDs són diferents a PRE i PRO. L'etiqueta es crea en crear la fira i, si Odoo no
   respon, en el primer enviament.
 - La pàgina de diagnòstic d'Odoo comprova que existeix l'etiqueta pare «Fires».
+- **Sessió simulada per a proves en local** (`AUTH_DEV_USER`): entra al panell amb l'usuari indicat sense passar per
+  l'SSO. Només funciona amb el servidor de desenvolupament de PHP (`php -S`) i des del mateix equip; en qualsevol altre cas
+  s'ignora i cal l'SSO. El panell mostra «Sessió simulada» mentre està activa.
 - **Àmbit del formulari** (obligatori): Turisme, Seguretat o CFGS. Es tria a l'editor i es mostra al llistat.
 - **Camp «Estudis d'interès»**: un tipus de camp nou que mostra, com a caselles, els estudis de l'àmbit del formulari.
   Els estudis marcats s'afegeixen als productes relacionats del contacte (`product_ids`), sense treure'n cap.

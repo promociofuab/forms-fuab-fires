@@ -62,26 +62,52 @@ final class Auth
             static fn (string $u): string => strtolower(trim($u)),
             explode(',', Env::get('ADMIN_USERS', ''))
         ));
-        return in_array('*', $list, true) || in_array(strtolower($username), $list, true);
+        $dev = self::devUser();
+        return in_array('*', $list, true) || in_array(strtolower($username), $list, true)
+            || ($dev !== null && strtolower($username) === strtolower($dev));
+    }
+
+    /**
+     * Usuari simulat per provar el panell en local sense l'SSO (AUTH_DEV_USER).
+     * Només s'accepta amb el servidor de desenvolupament de PHP (php -S) i peticions des del mateix equip:
+     * en un servidor real (Apache, nginx + PHP-FPM) s'ignora i cal l'SSO.
+     */
+    public static function devUser(): ?string
+    {
+        $user = trim(Env::get('AUTH_DEV_USER', ''));
+        if ($user === '') {
+            return null;
+        }
+        $local = PHP_SAPI === 'cli-server' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+        if (!$local) {
+            error_log('[auth] AUTH_DEV_USER ignorat: només funciona amb php -S i des de localhost.');
+            return null;
+        }
+        return $user;
     }
 
     /** /login: redirigeix al CAS o valida el ticket de retorn. */
     public static function login(): never
     {
         self::startSession();
-        $service = url('/login');
-        $cas = Cas::fromEnv();
+        $dev = self::devUser();
+        if ($dev !== null) {
+            $result = ['user' => $dev, 'attributes' => ['mail' => [$dev]], 'simulated' => true];
+        } else {
+            $service = url('/login');
+            $cas = Cas::fromEnv();
 
-        $ticket = $_GET['ticket'] ?? null;
-        if (!is_string($ticket) || $ticket === '') {
-            redirect($cas->loginUrl($service), 302);
-        }
+            $ticket = $_GET['ticket'] ?? null;
+            if (!is_string($ticket) || $ticket === '') {
+                redirect($cas->loginUrl($service), 302);
+            }
 
-        try {
-            $result = $cas->validate($ticket, $service);
-        } catch (\Throwable $e) {
-            error_log('[auth] ' . $e->getMessage());
-            abort(401, "No s'ha pogut validar l'inici de sessió amb l'SSO de la UAB. Torna-ho a provar.");
+            try {
+                $result = $cas->validate($ticket, $service);
+            } catch (\Throwable $e) {
+                error_log('[auth] ' . $e->getMessage());
+                abort(401, "No s'ha pogut validar l'inici de sessió amb l'SSO de la UAB. Torna-ho a provar.");
+            }
         }
 
         session_regenerate_id(true);
@@ -91,6 +117,7 @@ final class Auth
             'name' => $attrs['cn'][0] ?? $attrs['displayName'][0] ?? $attrs['name'][0] ?? $result['user'],
             'email' => $attrs['mail'][0] ?? $attrs['email'][0] ?? null,
             'login_at' => time(),
+            'simulated' => !empty($result['simulated']),
         ];
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
 
@@ -106,8 +133,12 @@ final class Auth
     public static function logout(): never
     {
         self::startSession();
+        $simulated = !empty($_SESSION['user']['simulated']);
         $_SESSION = [];
         session_destroy();
+        if ($simulated) { // sense SSO no cal tancar la sessió del CAS
+            abort(200, "Has sortit del panell (sessió simulada). Torna a /admin per entrar de nou.");
+        }
         redirect(Cas::fromEnv()->logoutUrl(url('/')), 302);
     }
 }

@@ -95,6 +95,9 @@ connexió i permisos.
 
 ## Desenvolupament local
 
+Per entrar al panell sense l'SSO (que només accepta les adreces autoritzades per la UAB), posa al `.env` local
+`AUTH_DEV_USER=usuari@uab.cat`. Només té efecte amb `php -S` i des de `localhost`; en un servidor real s'ignora.
+
 ```
 php -S localhost:8000 -t public public/index.php
 ```

@@ -17,6 +17,9 @@
         <a href="<?= e(path('/admin/odoo')) ?>">Odoo</a>
     </nav>
     <span class="env env-<?= e($odooEnv) ?>" title="Entorn d'Odoo actiu (ODOO_ENV)">Odoo <?= e(strtoupper($odooEnv)) ?></span>
+    <?php if (!empty($user['simulated'])): ?>
+        <span class="env env-pro" title="AUTH_DEV_USER: sessió sense SSO, només en local">Sessió simulada</span>
+    <?php endif; ?>
     <span class="who" title="<?= e($user['username']) ?>"><?= e($user['name']) ?></span>
     <a class="logout" href="<?= e(path('/logout')) ?>">Surt</a>
 </header>
