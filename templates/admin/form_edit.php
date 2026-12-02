@@ -158,7 +158,7 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
                         <option value="<?= e($code) ?>" <?= $odoo['lang'] === $code ? 'selected' : '' ?>><?= e($label) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <small>Només per a contactes nous.</small>
+                <small>Només per a contactes nous, i si el formulari no té un camp «Idioma de contacte» (la tria de la persona preval).</small>
             </label>
         </div>
     </section>
@@ -210,4 +210,5 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
     'withOptions' => FormSchema::WITH_OPTIONS,
     'catalogUrl' => path('/admin/api/catalog'),
     'areas' => Areas::AREAS,
+    'langs' => FormSchema::LANGS,
 ], $jsonFlags) ?></script>

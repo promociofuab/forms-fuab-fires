@@ -24,6 +24,10 @@ els seus enviaments queden en error (es poden reintentar des del panell un cop c
   Es busca pel nom, perquè els IDs són diferents a PRE i PRO. L'etiqueta es crea en crear la fira i, si Odoo no
   respon, en el primer enviament.
 - La pàgina de diagnòstic d'Odoo comprova que existeix l'etiqueta pare «Fires».
+- **Camp «Idioma de contacte»**: la persona tria en quina llengua vol rebre la informació (Català, Español o English)
+  i es desa a l'idioma de la fitxa del contacte (`lang`: `ca_ES`, `es_ES`, `en_GB`). És l'única dada d'un contacte existent
+  que es canvia: la tria de la persona preval sobre l'idioma que tenia. Les plantilles de fira i el formulari nou per
+  defecte l'inclouen, obligatori i amb Català marcat.
 - **Sessió simulada per a proves en local** (`AUTH_DEV_USER`): entra al panell amb l'usuari indicat sense passar per
   l'SSO. Només funciona amb el servidor de desenvolupament de PHP (`php -S`) i des del mateix equip; en qualsevol altre cas
   s'ignora i cal l'SSO. El panell mostra «Sessió simulada» mentre està activa.

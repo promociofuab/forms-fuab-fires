@@ -55,6 +55,9 @@ connexió i permisos.
   torna sola a l'inici. Els formularis generats es poden retocar a l'editor com qualsevol altre.
 - **Camp «Fira»**: camp ocult de valor fix amb el nom de la fira; el contacte rep l'etiqueta «Fires / <nom>».
   Es pot afegir també a un formulari solt.
+- **Camp «Idioma de contacte»**: tria entre Català, Español i English, que es desa a l'idioma del contacte (`lang`).
+  A diferència de la resta de dades, també canvia l'idioma d'un contacte existent. L'«Idioma del contacte» de la
+  configuració del formulari només s'aplica a contactes nous de formularis sense aquest camp.
 - **Formularis → Formulari solt**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **àmbit** i
   **subtipus** (obligatoris; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
 - **Àmbits**: l'àmbit determina les visions i el subtipus dels contactes (definits a `src/Areas.php`):

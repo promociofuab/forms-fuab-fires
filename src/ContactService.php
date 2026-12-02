@@ -62,12 +62,13 @@ final class ContactService
         $visionIds = self::visionIds($client, $area['visions']);
         $typeIds = self::typesOf($client, $subtypeIds);
         $cfg['product_ids'] = self::productIds($client, self::studiesOf($form, $data));
+        $lang = self::langOf($form, $data);
         $fair = self::fairOf($form, $data);
         if ($fair !== '') {
             $cfg['category_ids'] = [...(array) ($cfg['category_ids'] ?? []), self::fairTagId($client, $fair)];
         }
         $fields = array_values(array_unique(array_merge(
-            ['id', 'contact_type', 'contact_subtype', 'category_id', 'product_ids', 'origin_contact'],
+            ['id', 'contact_type', 'contact_subtype', 'category_id', 'product_ids', 'origin_contact', 'lang'],
             array_keys($vals)
         )));
         $existing = $client->searchRead(
@@ -79,11 +80,19 @@ final class ContactService
         );
 
         if ($existing === []) {
-            $id = $client->create(self::MODEL, $vals + ContactMapper::createExtras($cfg, $typeIds));
+            $extras = ContactMapper::createExtras($cfg, $typeIds);
+            if ($lang !== '') { // la tria de la persona preval sobre l'idioma per defecte del formulari
+                $extras['lang'] = $lang;
+            }
+            $id = $client->create(self::MODEL, $vals + $extras);
             $action = 'created';
         } else {
             $id = (int) $existing[0]['id'];
             $update = ContactMapper::updateValues($cfg, $typeIds, $vals, $existing[0]);
+            // Excepció a «sense trepitjar»: la persona acaba de dir en quina llengua vol la informació
+            if ($lang !== '' && ($existing[0]['lang'] ?? null) !== $lang) {
+                $update['lang'] = $lang;
+            }
             if ($update !== []) {
                 $client->write(self::MODEL, [$id], $update);
             }
@@ -102,6 +111,18 @@ final class ContactService
             throw new OdooException('No existeix a Odoo la visió: ' . implode(', ', $missing) . '.');
         }
         return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Idioma triat a l'enviament (camp de tipus «lang»), o '' si el formulari no en té o no s'ha triat. */
+    public static function langOf(array $form, array $data): string
+    {
+        foreach ($form['fields'] as $f) {
+            if ($f['type'] === FormSchema::LANG) {
+                $lang = (string) ($data[$f['name']] ?? '');
+                return isset(FormSchema::LANGS[$lang]) ? $lang : '';
+            }
+        }
+        return '';
     }
 
     /** Nom de la fira de l'enviament (camp de tipus «fair»), o '' si el formulari no en té. */

@@ -58,12 +58,17 @@ $id = static fn (string $name): string => 'f-' . $name;
                 <?php break;
 
             case 'radio':
+            case 'lang':
             case 'checkboxes':
             case 'studies':
-                $multi = $f['type'] !== 'radio';
+                $multi = !in_array($f['type'], ['radio', 'lang'], true);
                 $selected = array_map('strval', $multi ? (array) $value : [(string) $value]);
                 // Estudis: les opcions són els de l'àmbit del formulari (valor = codi Sigma)
-                $opts = $f['type'] === 'studies' ? $studies : array_combine($f['options'], $f['options']); ?>
+                $opts = match ($f['type']) {
+                    'studies' => $studies,
+                    'lang' => \App\FormSchema::LANGS, // valor = codi d'idioma d'Odoo
+                    default => array_combine($f['options'], $f['options']),
+                }; ?>
                 <fieldset<?= $aria ?>>
                     <legend><?= e($f['label']) ?><?= $req ? ' <span class="req" aria-hidden="true">*</span>' : '' ?></legend>
                     <?php foreach ($opts as $optValue => $opt): ?>

@@ -21,6 +21,7 @@ final class FormSchema
         'consent' => 'Consentiment (RGPD)',
         'hidden' => 'Camp ocult',
         'fair' => 'Fira (ocult, es desa com a etiqueta)',
+        'lang' => 'Idioma de contacte',
     ];
 
     public const WITH_OPTIONS = ['select', 'radio', 'checkboxes'];
@@ -31,8 +32,14 @@ final class FormSchema
     /** Camp ocult amb el nom de la fira (valor fix): el contacte rep l'etiqueta «Fires / <nom>». */
     public const FAIR = 'fair';
 
+    /** Tria de la llengua en què la persona vol rebre la informació: es desa a l'idioma del contacte (res.partner.lang). */
+    public const LANG = 'lang';
+
+    /** Idiomes que es poden triar, amb el nom en la pròpia llengua. Són els actius a Mercuri PRE i PRO. */
+    public const LANGS = ['ca_ES' => 'Català', 'es_ES' => 'Español', 'en_GB' => 'English'];
+
     /** Tipus que només poden aparèixer un cop per formulari. */
-    private const UNIQUE_TYPES = [self::STUDIES => "d'estudis d'interès", self::FAIR => 'de fira'];
+    private const UNIQUE_TYPES = [self::STUDIES => "d'estudis d'interès", self::FAIR => 'de fira', self::LANG => "d'idioma"];
 
     /** Camps habituals de res.partner, per suggerir el mapatge si Odoo no respon. */
     public const COMMON_CONTACT_FIELDS = [
@@ -87,7 +94,7 @@ final class FormSchema
             }
             $names[$name] = true;
 
-            $odoo = in_array($type, [self::STUDIES, self::FAIR], true) ? '' : trim((string) ($f['odoo_field'] ?? ''));
+            $odoo = in_array($type, [self::STUDIES, self::FAIR, self::LANG], true) ? '' : trim((string) ($f['odoo_field'] ?? ''));
             if (isset(self::UNIQUE_TYPES[$type], $types[$type])) {
                 $errors[] = 'Només hi pot haver un camp ' . self::UNIQUE_TYPES[$type] . " (camp #$pos).";
             }
@@ -95,6 +102,8 @@ final class FormSchema
             $default = trim((string) ($f['default'] ?? ''));
             if ($type === self::FAIR && $default === '') {
                 $errors[] = "Indica el nom de la fira al camp «{$label}».";
+            } elseif ($type === self::LANG && $default !== '' && !isset(self::LANGS[$default])) {
+                $default = '';
             } elseif ($type === self::FAIR && mb_strlen($default) > 120) {
                 $errors[] = "El nom de la fira del camp «{$label}» és massa llarg (màxim 120 caràcters).";
             }
@@ -213,6 +222,7 @@ final class FormSchema
             'number' => is_numeric(str_replace(',', '.', $value)) ? null : 'Escriu un número.',
             'date' => (\DateTime::createFromFormat('!Y-m-d', $value) ?: null)?->format('Y-m-d') === $value ? null : 'Escriu una data vàlida.',
             'select', 'radio' => in_array($value, $f['options'], true) ? null : 'Selecciona una opció de la llista.',
+            self::LANG => isset(self::LANGS[$value]) ? null : 'Tria un idioma de la llista.',
             default => null,
         };
     }
@@ -222,6 +232,9 @@ final class FormSchema
     {
         if (is_bool($value)) {
             return $value ? 'Sí' : 'No';
+        }
+        if (($f['type'] ?? '') === self::LANG) {
+            return self::LANGS[$value] ?? (string) $value;
         }
         if (is_array($value)) {
             if (($f['type'] ?? '') === self::STUDIES) {

@@ -317,6 +317,7 @@ final class Admin
                 $field('email', 'Correu electrònic', 'email', true, 'email', 'half'),
                 $field('telefon', 'Telèfon', 'tel', false, 'phone', 'half'),
                 $field('estudis', "Quins estudis t'interessen?", 'studies', false, ''),
+                ['default' => 'ca_ES'] + $field('idioma', 'En quina llengua vols rebre la informació?', 'lang', true, ''),
                 $field('consentiment', "Accepto la política de privacitat", 'consent', true, ''),
             ],
             'odoo' => [

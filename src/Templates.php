@@ -60,6 +60,7 @@ final class Templates
                 $field('email', 'Correu electrònic', 'email', ['required' => true, 'width' => 'half', 'odoo_field' => 'email']),
                 $field('telefon', 'Telèfon', 'tel', ['width' => 'half', 'odoo_field' => 'phone']),
                 $field('estudis', $studies, FormSchema::STUDIES, ['required' => true]),
+                $field('idioma', 'En quina llengua vols rebre la informació?', FormSchema::LANG, ['required' => true, 'default' => 'ca_ES']),
                 $field('fira', 'Fira', FormSchema::FAIR, ['default' => $fair['name']]),
                 $field('rgpd', 'He llegit i accepto la política de privacitat', 'consent', ['required' => true, 'url' => 'https://www.uab.cat/']),
             ],

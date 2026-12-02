@@ -44,6 +44,7 @@
         var isHidden = f.type === 'hidden' || isFair;
         var isCheck = f.type === 'checkbox' || f.type === 'consent';
         var isStudies = f.type === 'studies';
+        var isLang = f.type === 'lang';
         var html = '' +
             '<div class="field-row-head">' +
             '  <span class="pos">' + (i + 1) + '</span>' +
@@ -56,9 +57,10 @@
             '  <label class="span-2">Etiqueta <input type="text" data-k="label" value="' + esc(f.label) + '"></label>' +
             '  <label>Tipus <select data-k="type">' + typeOptions(f.type) + '</select></label>' +
             '  <label>Nom intern <input type="text" data-k="name" value="' + esc(f.name) + '" pattern="[a-z][a-z0-9_]*"></label>' +
-            (isStudies || isFair
+            (isStudies || isFair || isLang
                 ? '  <span class="muted small">' + (isFair
                     ? 'El contacte rep l\'etiqueta «Fires / nom de la fira»'
+                    : isLang ? 'Desa l\'idioma triat a la fitxa del contacte (també si ja en tenia un)'
                     : 'Desa els estudis marcats als productes del contacte') + '</span>'
                 : '  <label>Camp d\'Odoo <input type="text" data-k="odoo_field" list="odoo-fields" value="' + esc(f.odoo_field) + '" placeholder="(només a notes)"></label>');
 
@@ -73,10 +75,16 @@
             }
             html += '  <span></span>';
         }
-        if (!isHidden && !isCheck && !isStudies && f.type !== 'radio' && f.type !== 'checkboxes') {
+        if (isLang) {
+            html += '  <label class="span-2">Opció marcada per defecte <select data-k="default"><option value="">— Cap —</option>' +
+                Object.keys(config.langs).map(function (k) {
+                    return '<option value="' + esc(k) + '"' + (f['default'] === k ? ' selected' : '') + '>' + esc(config.langs[k]) + '</option>';
+                }).join('') + '</select></label>';
+        }
+        if (!isHidden && !isCheck && !isStudies && !isLang && f.type !== 'radio' && f.type !== 'checkboxes') {
             html += '  <label class="span-2">Text d\'exemple (placeholder) <input type="text" data-k="placeholder" value="' + esc(f.placeholder) + '"></label>';
         }
-        if (isHidden || (!isCheck && !hasOptions && !isStudies)) {
+        if (isHidden || (!isCheck && !hasOptions && !isStudies && !isLang)) {
             html += '  <label class="span-2">' + (isFair ? 'Nom de la fira (fix: no es pot canviar des de la URL)'
                 : isHidden ? 'Valor fix (es pot sobreescriure des de la URL)' : 'Valor per defecte') +
                 ' <input type="text" data-k="default" value="' + esc(f['default']) + '"></label>';
