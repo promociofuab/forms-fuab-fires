@@ -7,6 +7,11 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+## [0.2.0] - 2026-12-02
+
+Els formularis desen contactes a Odoo en lloc de leads. Canvi incompatible amb la configuració de la 0.1.0:
+cal revisar el mapatge de camps i triar un subtipus de contacte a cada formulari existent.
+
 ### Canviat
 
 - **Els enviaments es desen com a contactes (`res.partner`) en lloc de leads (`crm.lead`).**
@@ -54,5 +59,6 @@ Primera versió funcional, verificada amb proves de punta a punta contra Odoo PR
 - Pàgina de diagnòstic de la connexió amb Odoo (versió, usuari i permisos).
 - Emmagatzematge en SQLite per defecte, amb suport opcional per a MySQL.
 
-[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.1.0...HEAD
+[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/promociofuab/forms-fuab-fires/releases/tag/v0.1.0
