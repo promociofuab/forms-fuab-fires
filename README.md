@@ -44,7 +44,7 @@ bin/               ← scripts de línia d'ordres (reintents)
 ### Usuari d'integració a Odoo
 
 L'usuari `noreply@mercuri.uab.cat` necessita permisos per **crear i modificar contactes**, i de lectura sobre els subtipus
-(`uab.subtipo.contacto`), les visions (`uab.vision`) i orígens (`uab.origin.contacto`) de contacte i les etiquetes. La pàgina **Odoo** del panell comprova
+(`uab.subtipo.contacto`), les visions (`uab.vision`), els productes (`product.template`) i orígens (`uab.origin.contacto`) de contacte i les etiquetes. La pàgina **Odoo** del panell comprova
 connexió i permisos.
 
 ## Ús
@@ -60,6 +60,10 @@ connexió i permisos.
   | CFGS | FUAB | Futur estudiant de CFGS (35) |
 
   Si un contacte existent ja té altres visions o subtipus, es conserven i s'hi afegeixen els de l'àmbit.
+- **Estudis d'interès**: el camp d'aquest tipus mostra com a caselles els estudis de l'àmbit (definits a `src/Areas.php`
+  pel codi Sigma, `product.template.sigma_id`). Els marcats s'afegeixen als productes relacionats del contacte (`product_ids`).
+  Els IDs de producte no coincideixen entre PRE i PRO, per això es busquen pel codi Sigma a cada enviament; si n'hi ha
+  més d'un, es prefereix el vigent. La pàgina **Odoo** del panell mostra si cada estudi té producte a l'entorn actiu.
 - Cada camp es pot mapar a un camp de `res.partner` (`firstname`, `lastname`, `lastname2`, `email`, `phone`, `niu`…).
   És obligatori mapar un camp a `email` i com a mínim un al nom. Diversos camps cap al mateix camp s'hi concatenen.
   Les respostes **sense** camp d'Odoo no s'envien a Odoo: només queden a l'historial d'enviaments de l'aplicació.

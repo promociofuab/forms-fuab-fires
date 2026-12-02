@@ -30,10 +30,19 @@
         }).join('');
     }
 
+    /** Estudis de l'àmbit triat, que són les opcions del camp «Estudis d'interès». */
+    function studiesText() {
+        var sel = document.getElementById('area');
+        var area = sel && config.areas ? config.areas[sel.value] : null;
+        if (!area) return 'tria l\'àmbit del formulari per veure quins estudis s\'hi mostren.';
+        return Object.keys(area.products).map(function (k) { return area.products[k]; }).join(' · ') + ' (segons l\'àmbit ' + area.label + ').';
+    }
+
     function rowHtml(f, i) {
         var hasOptions = config.withOptions.indexOf(f.type) !== -1;
         var isHidden = f.type === 'hidden';
         var isCheck = f.type === 'checkbox' || f.type === 'consent';
+        var isStudies = f.type === 'studies';
         var html = '' +
             '<div class="field-row-head">' +
             '  <span class="pos">' + (i + 1) + '</span>' +
@@ -46,7 +55,9 @@
             '  <label class="span-2">Etiqueta <input type="text" data-k="label" value="' + esc(f.label) + '"></label>' +
             '  <label>Tipus <select data-k="type">' + typeOptions(f.type) + '</select></label>' +
             '  <label>Nom intern <input type="text" data-k="name" value="' + esc(f.name) + '" pattern="[a-z][a-z0-9_]*"></label>' +
-            '  <label>Camp d\'Odoo <input type="text" data-k="odoo_field" list="odoo-fields" value="' + esc(f.odoo_field) + '" placeholder="(només a notes)"></label>';
+            (isStudies
+                ? '  <span class="muted small">Desa els estudis marcats als productes del contacte</span>'
+                : '  <label>Camp d\'Odoo <input type="text" data-k="odoo_field" list="odoo-fields" value="' + esc(f.odoo_field) + '" placeholder="(només a notes)"></label>');
 
         if (!isHidden) {
             html += '  <label>Amplada <select data-k="width">' +
@@ -59,15 +70,18 @@
             }
             html += '  <span></span>';
         }
-        if (!isHidden && !isCheck && f.type !== 'radio' && f.type !== 'checkboxes') {
+        if (!isHidden && !isCheck && !isStudies && f.type !== 'radio' && f.type !== 'checkboxes') {
             html += '  <label class="span-2">Text d\'exemple (placeholder) <input type="text" data-k="placeholder" value="' + esc(f.placeholder) + '"></label>';
         }
-        if (isHidden || (!isCheck && !hasOptions)) {
+        if (isHidden || (!isCheck && !hasOptions && !isStudies)) {
             html += '  <label class="span-2">' + (isHidden ? 'Valor fix (es pot sobreescriure des de la URL)' : 'Valor per defecte') +
                 ' <input type="text" data-k="default" value="' + esc(f['default']) + '"></label>';
         }
         if (f.type === 'consent') {
             html += '  <label class="span-2">Enllaç a la política de privacitat <input type="url" data-k="url" value="' + esc(f.url) + '" placeholder="https://"></label>';
+        }
+        if (isStudies) {
+            html += '  <div class="span-4 muted small">Opcions: ' + esc(studiesText()) + '</div>';
         }
         if (hasOptions) {
             html += '  <label class="span-4">Opcions (una per línia) <textarea rows="4" data-k="options">' + esc((f.options || []).join('\n')) + '</textarea></label>';
@@ -154,6 +168,7 @@
         areaSel.addEventListener('change', function () {
             var area = config.areas[areaSel.value];
             var info = document.getElementById('area-visions');
+            render(); // les opcions del camp d'estudis depenen de l'àmbit
             if (!area) {
                 subtypeSel.innerHTML = '<option value="">— Tria primer l\'àmbit —</option>';
                 info.textContent = 'Determina les visions i els subtipus del contacte.';

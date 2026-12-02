@@ -40,6 +40,7 @@ final class ContactMapper
 
     /**
      * Relacions many2many que el formulari assigna: [camp de res.partner => ids].
+     * 'product_ids' són els estudis marcats a l'enviament, ja resolts a IDs de product.template.
      * El mòdul UAB exigeix tipus (contact_type) i subtipus (contact_subtype) alhora;
      * els tipus es dedueixen dels subtipus triats ($typeIds).
      */
@@ -49,6 +50,7 @@ final class ContactMapper
             'contact_type' => self::ids($typeIds),
             'contact_subtype' => self::ids($cfg['contact_subtype_ids'] ?? []),
             'category_id' => self::ids($cfg['category_ids'] ?? []),
+            'product_ids' => self::ids($cfg['product_ids'] ?? []),
         ]);
     }
 
@@ -70,9 +72,9 @@ final class ContactMapper
 
     /**
      * Canvis per a un contacte existent sense trepitjar res: només s'omplen camps buits
-     * i s'afegeixen (mai no es treuen) tipus, subtipus i etiquetes.
+     * i s'afegeixen (mai no es treuen) tipus, subtipus, etiquetes i productes.
      *
-     * @param array $existing registre llegit d'Odoo (camps de $vals + contact_type, contact_subtype, category_id, origin_contact)
+     * @param array $existing registre llegit d'Odoo (camps de $vals + contact_type, contact_subtype, category_id, product_ids, origin_contact)
      */
     public static function updateValues(array $cfg, array $typeIds, array $vals, array $existing): array
     {
@@ -101,8 +103,10 @@ final class ContactMapper
                 }
             }
         }
-        if (!empty($changed['category_id'])) {
-            $update['category_id'] = [[6, 0, $merged['category_id']]];
+        foreach (['category_id', 'product_ids'] as $field) {
+            if (!empty($changed[$field])) {
+                $update[$field] = [[6, 0, $merged[$field]]];
+            }
         }
         if (!empty($cfg['origin_contact_id']) && self::isEmpty($existing['origin_contact'] ?? null)) {
             $update['origin_contact'] = (int) $cfg['origin_contact_id'];

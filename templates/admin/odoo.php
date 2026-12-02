@@ -20,5 +20,21 @@
             <dd><?= isset($info["can_$op"]) ? ($info["can_$op"] ? 'Sí' : '<strong>No</strong>: cal donar permisos sobre contactes a l\'usuari') : '—' ?></dd>
         <?php endforeach; ?>
     </dl>
+    <?php if (!empty($info['products'])): ?>
+        <h2>Estudis d'interès per àmbit</h2>
+        <table class="table">
+            <thead><tr><th>Àmbit</th><th>Estudi</th><th>Codi Sigma</th><th>Producte a Odoo</th></tr></thead>
+            <tbody>
+            <?php foreach ($info['products'] as $p): ?>
+                <tr>
+                    <td><?= e($p['area']) ?></td>
+                    <td><?= e($p['label']) ?></td>
+                    <td><code><?= e($p['code']) ?></code></td>
+                    <td><?= $p['id'] ? 'ID ' . (int) $p['id'] : '<span class="badge badge-error">No trobat</span>' ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
     <p class="muted small">Per canviar d'entorn, modifica <code>ODOO_ENV</code> (pre/pro) al fitxer <code>.env</code> del servidor.</p>
 </section>

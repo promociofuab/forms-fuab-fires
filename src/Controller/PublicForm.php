@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Areas;
 use App\Csrf;
 use App\Env;
 use App\FormSchema;
@@ -69,7 +70,7 @@ final class PublicForm
             return;
         }
 
-        [$data, $errors] = FormSchema::validate($form['fields'], $input);
+        [$data, $errors] = FormSchema::validate($form['fields'], $input, Areas::products($form['odoo']['area'] ?? null));
         if ($errors !== []) {
             http_response_code(422);
             $this->show($form, $input, $errors, 'Revisa els camps marcats.', $tracking);
@@ -100,6 +101,7 @@ final class PublicForm
             'errors' => $errors,
             'generalError' => $generalError,
             'token' => Csrf::formToken($form['id']),
+            'studies' => Areas::products($form['odoo']['area'] ?? null),
             'tracking' => $tracking,
         ], 'public/layout');
     }

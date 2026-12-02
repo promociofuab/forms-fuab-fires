@@ -53,14 +53,17 @@ $id = static fn (string $name): string => 'f-' . $name;
 
             case 'radio':
             case 'checkboxes':
-                $multi = $f['type'] === 'checkboxes';
-                $selected = $multi ? (array) $value : [(string) $value]; ?>
+            case 'studies':
+                $multi = $f['type'] !== 'radio';
+                $selected = array_map('strval', $multi ? (array) $value : [(string) $value]);
+                // Estudis: les opcions són els de l'àmbit del formulari (valor = codi Sigma)
+                $opts = $f['type'] === 'studies' ? $studies : array_combine($f['options'], $f['options']); ?>
                 <fieldset<?= $aria ?>>
                     <legend><?= e($f['label']) ?><?= $req ? ' <span class="req" aria-hidden="true">*</span>' : '' ?></legend>
-                    <?php foreach ($f['options'] as $i => $opt): ?>
+                    <?php foreach ($opts as $optValue => $opt): ?>
                         <label class="check">
                             <input type="<?= $multi ? 'checkbox' : 'radio' ?>" name="<?= $inputName . ($multi ? '[]' : '') ?>"
-                                   value="<?= e($opt) ?>" <?= in_array($opt, $selected, true) ? 'checked' : '' ?><?= !$multi && $req ? ' required' : '' ?>>
+                                   value="<?= e((string) $optValue) ?>" <?= in_array((string) $optValue, $selected, true) ? 'checked' : '' ?><?= !$multi && $req ? ' required' : '' ?>>
                             <span><?= e($opt) ?></span>
                         </label>
                     <?php endforeach; ?>

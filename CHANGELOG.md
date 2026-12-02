@@ -13,6 +13,15 @@ els seus enviaments queden en error (es poden reintentar des del panell un cop c
 ### Afegit
 
 - **Àmbit del formulari** (obligatori): Turisme, Seguretat o CFGS. Es tria a l'editor i es mostra al llistat.
+- **Camp «Estudis d'interès»**: un tipus de camp nou que mostra, com a caselles, els estudis de l'àmbit del formulari.
+  Els estudis marcats s'afegeixen als productes relacionats del contacte (`product_ids`), sense treure'n cap.
+  Els productes s'identifiquen pel codi Sigma, perquè els IDs són diferents a PRE i PRO:
+  - Turisme: Grau en Turisme (1621), Grau en Turisme en anglès (1642) i Grau en Direcció Hotelera (1625).
+  - Seguretat: Grau en Prevenció i Seguretat Integral (1437) i Grau Online en Prevenció i Seguretat Integral (1438).
+  - CFGS: Administració de Sistemes Informàtics en Xarxa - Perfil Ciberseguretat (CFGS_ASIRC), Comerç Internacional
+    (CFGS_CI), Comerç Internacional en anglès (CFGS_CII) i Transport i Logística (CFGS_TL).
+- El formulari nou per defecte inclou el camp d'estudis d'interès.
+- La pàgina de diagnòstic d'Odoo comprova que cada estudi té producte a l'entorn actiu.
 
 ### Canviat
 

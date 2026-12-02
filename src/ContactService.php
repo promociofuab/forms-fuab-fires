@@ -58,8 +58,9 @@ final class ContactService
         }
         $visionIds = self::visionIds($client, $area['visions']);
         $typeIds = self::typesOf($client, $subtypeIds);
+        $cfg['product_ids'] = self::productIds($client, self::studiesOf($form, $data));
         $fields = array_values(array_unique(array_merge(
-            ['id', 'contact_type', 'contact_subtype', 'category_id', 'origin_contact'],
+            ['id', 'contact_type', 'contact_subtype', 'category_id', 'product_ids', 'origin_contact'],
             array_keys($vals)
         )));
         $existing = $client->searchRead(
@@ -94,6 +95,42 @@ final class ContactService
             throw new OdooException('No existeix a Odoo la visió: ' . implode(', ', $missing) . '.');
         }
         return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Codis Sigma dels estudis marcats a l'enviament (camps de tipus «studies»). */
+    public static function studiesOf(array $form, array $data): array
+    {
+        $codes = [];
+        foreach ($form['fields'] as $f) {
+            if ($f['type'] === FormSchema::STUDIES && is_array($data[$f['name']] ?? null)) {
+                array_push($codes, ...array_map('strval', $data[$f['name']]));
+            }
+        }
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * IDs de producte (product.template) per codi Sigma a l'entorn actiu. Els IDs no coincideixen entre PRE i PRO,
+     * i hi pot haver còpies antigues: es prefereix el producte vigent (uab_active) i, després, el més antic.
+     */
+    public static function productIds(OdooClient $client, array $codes): array
+    {
+        if ($codes === []) {
+            return [];
+        }
+        $rows = $client->searchRead('product.template', [['sigma_id', 'in', $codes]], ['id', 'sigma_id', 'uab_active'], 0, 'id asc');
+        $byCode = [];
+        foreach ($rows as $row) {
+            $code = (string) $row['sigma_id'];
+            if (!isset($byCode[$code]) || (!$byCode[$code]['uab_active'] && $row['uab_active'])) {
+                $byCode[$code] = $row;
+            }
+        }
+        $missing = array_diff($codes, array_map('strval', array_keys($byCode)));
+        if ($missing !== []) {
+            throw new OdooException("No existeix a Odoo cap producte amb el codi Sigma: " . implode(', ', $missing) . '.');
+        }
+        return array_map(static fn (string $code): int => (int) $byCode[$code]['id'], $codes);
     }
 
     /** Tipus de contacte (uab.tipo.contacto) dels subtipus indicats, que han d'existir a Odoo. */

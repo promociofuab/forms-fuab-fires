@@ -223,6 +223,7 @@ final class Admin
                 $field('cognom2', 'Segon cognom', 'text', false, 'lastname2', 'half'),
                 $field('email', 'Correu electrònic', 'email', true, 'email', 'half'),
                 $field('telefon', 'Telèfon', 'tel', false, 'phone', 'half'),
+                $field('estudis', "Quins estudis t'interessen?", 'studies', false, ''),
                 $field('consentiment', "Accepto la política de privacitat", 'consent', true, ''),
             ],
             'odoo' => [
@@ -289,6 +290,18 @@ final class Admin
                     $info["can_$op"] = (bool) $client->executeKw(ContactService::MODEL, 'has_access', [$op]);
                 } catch (\Throwable) {
                     $info["can_$op"] = (bool) $client->executeKw(ContactService::MODEL, 'check_access_rights', [$op], ['raise_exception' => false]);
+                }
+            }
+            // Estudis de cada àmbit: el codi Sigma ha d'existir com a producte a l'entorn actiu
+            $info['products'] = [];
+            foreach (array_keys(Areas::AREAS) as $key) {
+                foreach (Areas::products($key) as $code => $label) {
+                    try {
+                        $pid = ContactService::productIds($client, [$code])[0];
+                    } catch (\App\OdooException) {
+                        $pid = null;
+                    }
+                    $info['products'][] = ['area' => Areas::label($key), 'code' => $code, 'label' => $label, 'id' => $pid];
                 }
             }
         } catch (\Throwable $e) {

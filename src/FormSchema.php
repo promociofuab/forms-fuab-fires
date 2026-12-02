@@ -16,12 +16,16 @@ final class FormSchema
         'select' => 'Desplegable',
         'radio' => 'Opció única',
         'checkboxes' => 'Opcions múltiples',
+        'studies' => "Estudis d'interès (productes d'Odoo)",
         'checkbox' => 'Casella sí/no',
         'consent' => 'Consentiment (RGPD)',
         'hidden' => 'Camp ocult',
     ];
 
     public const WITH_OPTIONS = ['select', 'radio', 'checkboxes'];
+
+    /** Tipus amb les opcions fixades per l'àmbit: els estudis marcats s'afegeixen als productes del contacte. */
+    public const STUDIES = 'studies';
 
     /** Camps habituals de res.partner, per suggerir el mapatge si Odoo no respon. */
     public const COMMON_CONTACT_FIELDS = [
@@ -51,6 +55,7 @@ final class FormSchema
         $fields = [];
         $errors = [];
         $names = [];
+        $types = [];
         foreach (array_values($raw) as $i => $f) {
             if (!is_array($f)) {
                 continue;
@@ -75,7 +80,11 @@ final class FormSchema
             }
             $names[$name] = true;
 
-            $odoo = trim((string) ($f['odoo_field'] ?? ''));
+            $odoo = $type === self::STUDIES ? '' : trim((string) ($f['odoo_field'] ?? ''));
+            if ($type === self::STUDIES && isset($types[self::STUDIES])) {
+                $errors[] = "Només hi pot haver un camp d'estudis d'interès (camp #$pos).";
+            }
+            $types[$type] = true;
             if ($odoo !== '' && !preg_match('/^[a-z_][a-z0-9_]*$/', $odoo)) {
                 $errors[] = "El camp d'Odoo «{$odoo}» del camp #$pos no és vàlid.";
                 $odoo = '';
@@ -119,9 +128,10 @@ final class FormSchema
     /**
      * Valida l'entrada pública contra la definició del formulari.
      *
+     * @param array<string, string> $studies estudis de l'àmbit del formulari [codi Sigma => nom] (camp «studies»)
      * @return array{0: array<string, mixed>, 1: array<string, string>} [dades, errors per camp]
      */
-    public static function validate(array $fields, array $input): array
+    public static function validate(array $fields, array $input, array $studies = []): array
     {
         $data = [];
         $errors = [];
@@ -145,6 +155,14 @@ final class FormSchema
                         : [];
                     if ($required && $value === []) {
                         $errors[$name] = 'Selecciona com a mínim una opció.';
+                    }
+                    break;
+
+                case self::STUDIES:
+                    $picked = is_array($raw) ? array_map('strval', array_filter($raw, 'is_string')) : [];
+                    $value = array_values(array_intersect(array_map('strval', array_keys($studies)), $picked));
+                    if ($required && $value === []) {
+                        $errors[$name] = 'Selecciona com a mínim un estudi.';
                     }
                     break;
 
@@ -189,6 +207,9 @@ final class FormSchema
             return $value ? 'Sí' : 'No';
         }
         if (is_array($value)) {
+            if (($f['type'] ?? '') === self::STUDIES) {
+                $value = array_map(static fn ($code): string => Areas::productLabel((string) $code), $value);
+            }
             return implode(', ', $value);
         }
         return (string) $value;
