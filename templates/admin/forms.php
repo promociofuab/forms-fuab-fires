@@ -25,7 +25,7 @@
         <tr>
             <td>
                 <a href="<?= e(path('/admin/forms/' . $f['id'])) ?>"><strong><?= e($f['title']) ?></strong></a>
-                <div class="muted small">/f/<?= e($f['slug']) ?></div>
+                <div class="muted small"><?= e(App\Areas::label($f['odoo']['area'] ?? null)) ?> · /f/<?= e($f['slug']) ?></div>
             </td>
             <td><?= $f['is_active'] ? '<span class="badge badge-ok">Actiu</span>' : '<span class="badge">Inactiu</span>' ?></td>
             <td class="num"><a href="<?= e(path('/admin/submissions?form=' . $f['id'])) ?>"><?= (int) $f['total'] ?></a></td>

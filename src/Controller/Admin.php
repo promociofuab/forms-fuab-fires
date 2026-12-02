@@ -6,6 +6,7 @@ namespace App\Controller;
 use App\Auth;
 use App\Csrf;
 use App\FormSchema;
+use App\Areas;
 use App\ContactMapper;
 use App\ContactService;
 use App\OdooClient;
@@ -17,6 +18,7 @@ final class Admin
 {
     private const PER_PAGE = 50;
     private const CATALOG_TTL = 600;
+    private const CATALOG_SCHEMA = 3;
 
     /** Idiomes de contacte disponibles a Mercuri (res.partner.lang). */
     public const LANGS = ['ca_ES' => 'Català', 'es_ES' => 'Castellà', 'en_GB' => 'Anglès'];
@@ -122,17 +124,16 @@ final class Admin
         if (array_intersect(ContactMapper::NAME_FIELDS, $targets) === []) {
             $errors[] = 'Cal com a mínim un camp mapat al nom del contacte (firstname, lastname, lastname2 o name).';
         }
-        $subtypes = array_values(array_filter(array_map('intval', (array) ($in['contact_subtype_ids'] ?? []))));
-        if ($subtypes === []) {
-            $errors[] = 'Tria com a mínim un subtipus de contacte (és obligatori a Odoo).';
-        } else {
-            // Tots els contactes de l'eina han de dur la visió obligatòria (FUAB): es comprova a Odoo
-            try {
-                $client = OdooClient::fromEnv();
-                $errors = array_merge($errors, ContactService::checkSubtypes($client, $subtypes, ContactService::visionId($client)));
-            } catch (\Throwable $e) {
-                $errors[] = "No s'han pogut comprovar els subtipus a Odoo: " . $e->getMessage();
-            }
+        // L'àmbit fixa les visions del contacte i els subtipus que es poden triar
+        $area = (string) ($in['area'] ?? '');
+        $subtypes = array_values(array_filter([(int) ($in['contact_subtype_id'] ?? 0)]));
+        if (Areas::get($area) === null) {
+            $errors[] = "Tria l'àmbit del formulari (Turisme, Seguretat o CFGS).";
+            $area = '';
+        } elseif (count(Areas::AREAS[$area]['subtypes']) === 1) {
+            $subtypes = array_keys(Areas::AREAS[$area]['subtypes']); // àmbit amb subtipus únic (CFGS)
+        } elseif (!Areas::allows($area, $subtypes)) {
+            $errors[] = "Tria el subtipus de contacte per a l'àmbit " . Areas::label($area) . '.';
         }
         $lang = (string) ($in['lang'] ?? '');
 
@@ -155,6 +156,7 @@ final class Admin
             'odoo' => [
                 'env' => OdooClient::envName(),
                 'model' => ContactService::MODEL,
+                'area' => $area,
                 'contact_subtype_ids' => $subtypes,
                 'category_ids' => array_values(array_filter(array_map('intval', (array) ($in['category_ids'] ?? [])))),
                 'origin_contact_id' => (int) ($in['origin_contact_id'] ?? 0),
@@ -225,7 +227,7 @@ final class Admin
             ],
             'odoo' => [
                 'env' => OdooClient::envName(), 'model' => ContactService::MODEL,
-                'contact_subtype_ids' => [], 'category_ids' => [], 'origin_contact_id' => 0, 'lang' => '',
+                'area' => '', 'contact_subtype_ids' => [], 'category_ids' => [], 'origin_contact_id' => 0, 'lang' => '',
             ],
         ];
     }
@@ -295,42 +297,14 @@ final class Admin
         $this->view('odoo', ['title' => 'Connexió amb Odoo', 'info' => $info]);
     }
 
-    /**
-     * Subtipus de contacte de la visió obligatòria (FUAB), agrupats pel seu tipus.
-     * Cada opció indica totes les visions del subtipus; els noms repetits dins d'un tipus porten l'ID.
-     */
-    private static function subtypeOptions(OdooClient $c): array
-    {
-        $visionId = ContactService::visionId($c);
-        $visions = array_column($c->searchRead('uab.vision', [], ['id', 'name']), 'name', 'id');
-        $rows = $c->searchRead('uab.subtipo.contacto', [['vision_ids', 'in', [$visionId]]], ['id', 'name', 'type_id', 'vision_ids'], 0, 'name');
-        $count = [];
-        foreach ($rows as $r) {
-            $key = ($r['type_id'][0] ?? 0) . '|' . $r['name'];
-            $count[$key] = ($count[$key] ?? 0) + 1;
-        }
-        $options = [];
-        foreach ($rows as $r) {
-            $dup = $count[($r['type_id'][0] ?? 0) . '|' . $r['name']] > 1;
-            $names = array_map(static fn ($id) => $visions[$id] ?? "#$id", (array) $r['vision_ids']);
-            $options[] = [
-                'id' => $r['id'],
-                'name' => $r['name'] . ($dup ? " (#{$r['id']})" : '') . ' · ' . implode(', ', $names),
-                'group' => $r['type_id'][1] ?? 'Sense tipus',
-            ];
-        }
-        usort($options, static fn ($a, $b) => [$a['group'], $a['name']] <=> [$b['group'], $b['name']]);
-        return $options;
-    }
-
-    /** Llistes d'Odoo per a l'editor: subtipus i origen de contacte, etiquetes i camps de res.partner. */
+    /** Llistes d'Odoo per a l'editor: origen de contacte, etiquetes i camps de res.partner. */
     private function catalog(): void
     {
         $env = OdooClient::envName();
         $cacheFile = APP_ROOT . "/data/catalog-$env.json";
         if (empty($_GET['refresh']) && is_file($cacheFile) && filemtime($cacheFile) > time() - self::CATALOG_TTL) {
             $cached = json_decode((string) file_get_contents($cacheFile), true);
-            if (($cached['vision'] ?? null) === ContactService::visionName()) { // ignora memòria cau antiga o d'una altra visió
+            if (($cached['schema'] ?? 0) === self::CATALOG_SCHEMA) { // ignora la memòria cau de versions anteriors
                 json_response($cached);
             }
         }
@@ -345,8 +319,7 @@ final class Admin
             usort($fields, static fn ($a, $b) => strcmp($a['label'], $b['label']));
             $catalog = [
                 'env' => $env,
-                'vision' => ContactService::visionName(),
-                'contact_subtypes' => self::subtypeOptions($c),
+                'schema' => self::CATALOG_SCHEMA,
                 'origins' => $c->searchRead('uab.origin.contacto', [], ['id', 'name']),
                 'partner_tags' => $c->searchRead('res.partner.category', [], ['id', 'name'], 1000),
                 'contact_fields' => $fields,

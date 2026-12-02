@@ -44,20 +44,27 @@ bin/               ← scripts de línia d'ordres (reintents)
 ### Usuari d'integració a Odoo
 
 L'usuari `noreply@mercuri.uab.cat` necessita permisos per **crear i modificar contactes**, i de lectura sobre els subtipus
-(`uab.subtipo.contacto`) i orígens (`uab.origin.contacto`) de contacte i les etiquetes. La pàgina **Odoo** del panell comprova
+(`uab.subtipo.contacto`), les visions (`uab.vision`) i orígens (`uab.origin.contacto`) de contacte i les etiquetes. La pàgina **Odoo** del panell comprova
 connexió i permisos.
 
 ## Ús
 
-- **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **subtipus de contacte**
-  (obligatori; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
-- **Visió FUAB**: tots els contactes de l'eina han de dur la visió FUAB (`ODOO_CONTACT_VISION`). Per això només es poden triar
-  subtipus d'aquesta visió; si un contacte existent és d'una altra visió, s'hi afegeix la FUAB sense treure les que tenia.
+- **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **àmbit** i
+  **subtipus** (obligatoris; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
+- **Àmbits**: l'àmbit determina les visions i el subtipus dels contactes (definits a `src/Areas.php`):
+
+  | Àmbit | Visions | Subtipus |
+  |---|---|---|
+  | Turisme | FUAB + PROMOCIÓ | Futur estudiant de grau (37) o de màster (39) |
+  | Seguretat | FUAB + PROMOCIÓ | Futur estudiant de grau (37) o de màster (39) |
+  | CFGS | FUAB | Futur estudiant de CFGS (35) |
+
+  Si un contacte existent ja té altres visions o subtipus, es conserven i s'hi afegeixen els de l'àmbit.
 - Cada camp es pot mapar a un camp de `res.partner` (`firstname`, `lastname`, `lastname2`, `email`, `phone`, `niu`…).
   És obligatori mapar un camp a `email` i com a mínim un al nom. Diversos camps cap al mateix camp s'hi concatenen.
   Les respostes **sense** camp d'Odoo no s'envien a Odoo: només queden a l'historial d'enviaments de l'aplicació.
 - **Contactes existents**: es busquen pel correu (sense distingir majúscules). Si ja existeix, **no se sobreescriu cap dada**:
-  només s'omplen els camps buits i s'hi afegeixen el tipus, el subtipus i les etiquetes del formulari (sense treure'n cap).
+  només s'omplen els camps buits i s'hi afegeixen el tipus, el subtipus, les visions i les etiquetes del formulari (sense treure'n cap).
   Si no existeix, es crea.
 - **Incrustació**: el panell genera el codi `<iframe>` amb alçada automàtica. Accepta valors per a camps ocults (`?nom_camp=valor`);
   els paràmetres `utm_*` es registren a l'historial d'enviaments.

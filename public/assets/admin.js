@@ -147,7 +147,29 @@
 
     render();
 
-    // ---- Catàlegs d'Odoo (tipus i origen de contacte, etiquetes, camps de res.partner) ----
+    // ---- Àmbit del formulari: determina els subtipus disponibles i les visions del contacte ----
+    var areaSel = document.getElementById('area');
+    var subtypeSel = document.getElementById('contact_subtype_id');
+    if (areaSel && subtypeSel && config.areas) {
+        areaSel.addEventListener('change', function () {
+            var area = config.areas[areaSel.value];
+            var info = document.getElementById('area-visions');
+            if (!area) {
+                subtypeSel.innerHTML = '<option value="">— Tria primer l\'àmbit —</option>';
+                info.textContent = 'Determina les visions i els subtipus del contacte.';
+                return;
+            }
+            var ids = Object.keys(area.subtypes);
+            var html = ids.length > 1 ? '<option value="">— Tria el subtipus —</option>' : '';
+            ids.forEach(function (id) {
+                html += '<option value="' + esc(id) + '"' + (ids.length === 1 ? ' selected' : '') + '>' + esc(area.subtypes[id]) + '</option>';
+            });
+            subtypeSel.innerHTML = html;
+            info.textContent = 'Visions del contacte: ' + area.visions.join(' + ');
+        });
+    }
+
+    // ---- Catàlegs d'Odoo (origen de contacte, etiquetes, camps de res.partner) ----
     var status = document.getElementById('catalog-status');
     fetch(config.catalogUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.json(); })

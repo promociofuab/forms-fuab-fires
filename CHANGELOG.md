@@ -7,6 +7,25 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+Canvi incompatible amb la configuració de la 0.2.0: cal triar l'àmbit de cada formulari existent. Fins que no es faci,
+els seus enviaments queden en error (es poden reintentar des del panell un cop configurat).
+
+### Afegit
+
+- **Àmbit del formulari** (obligatori): Turisme, Seguretat o CFGS. Es tria a l'editor i es mostra al llistat.
+
+### Canviat
+
+- Les visions i els subtipus del contacte depenen de l'àmbit:
+  - **Turisme i Seguretat**: visions FUAB + PROMOCIÓ, tipus «Futuro estudiante» i subtipus a triar entre
+    «Futurs estudiants grau» (37) i «Futurs estudiants MU» (39).
+  - **CFGS**: visió FUAB i subtipus «Futurs estudiants CFGS» (35), assignat automàticament.
+- Si el contacte ja existeix, s'hi afegeixen les visions i el subtipus de l'àmbit sense treure'n cap.
+
+### Eliminat
+
+- La variable `ODOO_CONTACT_VISION` i la tria lliure de subtipus de contacte a l'editor.
+
 ## [0.2.0] - 2026-12-02
 
 Els formularis desen contactes a Odoo en lloc de leads. Canvi incompatible amb la configuració de la 0.1.0:

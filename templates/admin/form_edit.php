@@ -1,10 +1,13 @@
 <?php
+use App\Areas;
 use App\Csrf;
 use App\FormSchema;
 
 $isNew = !isset($form['id']);
 $action = $isNew ? path('/admin/forms/new') : path('/admin/forms/' . $form['id']);
-$odoo = $form['odoo'] + ['contact_subtype_ids' => [], 'category_ids' => [], 'origin_contact_id' => 0, 'lang' => ''];
+$odoo = $form['odoo'] + ['area' => '', 'contact_subtype_ids' => [], 'category_ids' => [], 'origin_contact_id' => 0, 'lang' => ''];
+$odoo['contact_subtype_ids'] = array_map('intval', (array) $odoo['contact_subtype_ids']);
+$currentArea = Areas::get($odoo['area']);
 $langs = \App\Controller\Admin::LANGS;
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
 $publicUrl = $isNew ? null : url('/f/' . $form['slug']);
@@ -45,7 +48,7 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
 <?php if (!$isNew && ($form['odoo']['env'] ?? $odooEnv) !== $odooEnv): ?>
     <div class="alert alert-warn">
         Aquest formulari es va configurar contra Odoo <?= e(strtoupper($form['odoo']['env'])) ?> i ara l'entorn actiu és
-        <?= e(strtoupper($odooEnv)) ?>. Els subtipus, l'origen i les etiquetes de contacte poden no coincidir: revisa'ls i desa.
+        <?= e(strtoupper($odooEnv)) ?>. L'origen i les etiquetes de contacte poden no coincidir: revisa'ls i desa.
     </div>
 <?php endif; ?>
 
@@ -110,11 +113,30 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
         </div>
         <p class="muted small">
             Cada enviament es desa com a contacte. Si ja n'hi ha un amb el mateix correu, s'actualitza
-            <strong>sense sobreescriure</strong> cap dada: només s'omplen els camps buits i s'hi afegeixen el tipus, el subtipus i les etiquetes.
+            <strong>sense sobreescriure</strong> cap dada: només s'omplen els camps buits i s'hi afegeixen el tipus, el subtipus, les etiquetes i les visions de l'àmbit.
         </p>
         <div class="grid">
-            <label>Subtipus de contacte * <?= $odooSelect('contact_subtype_ids', 'contact_subtypes', $odoo['contact_subtype_ids'], true) ?>
-                <small>Obligatori a Odoo. Només es mostren subtipus de la visió <?= e(\App\ContactService::visionName()) ?>, perquè tots els contactes de l'eina la duguin (al costat de cada subtipus hi ha totes les seves visions). El tipus s'assigna automàticament. Ctrl/Cmd + clic per triar-ne diversos.</small>
+            <label>Àmbit del formulari *
+                <select name="area" id="area" required>
+                    <option value="">— Tria l'àmbit —</option>
+                    <?php foreach (Areas::AREAS as $key => $a): ?>
+                        <option value="<?= e($key) ?>" <?= $odoo['area'] === $key ? 'selected' : '' ?>><?= e($a['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <small id="area-visions"><?= $currentArea ? 'Visions del contacte: ' . e(implode(' + ', $currentArea['visions'])) : 'Determina les visions i els subtipus del contacte.' ?></small>
+            </label>
+            <label>Subtipus de contacte *
+                <select name="contact_subtype_id" id="contact_subtype_id" required>
+                    <?php if (!$currentArea): ?>
+                        <option value="">— Tria primer l'àmbit —</option>
+                    <?php else: ?>
+                        <?php if (count($currentArea['subtypes']) > 1): ?><option value="">— Tria el subtipus —</option><?php endif; ?>
+                        <?php foreach ($currentArea['subtypes'] as $sid => $slabel): ?>
+                            <option value="<?= (int) $sid ?>" <?= in_array($sid, $odoo['contact_subtype_ids'], true) ? 'selected' : '' ?>><?= e($slabel) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <small>El tipus de contacte («Futuro estudiante») s'assigna automàticament.</small>
             </label>
             <label>Etiquetes <?= $odooSelect('category_ids', 'partner_tags', $odoo['category_ids'], true) ?>
                 <small>Opcional.</small>
@@ -180,4 +202,5 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
     'types' => FormSchema::TYPES,
     'withOptions' => FormSchema::WITH_OPTIONS,
     'catalogUrl' => path('/admin/api/catalog'),
+    'areas' => Areas::AREAS,
 ], $jsonFlags) ?></script>
