@@ -40,7 +40,6 @@ final class Http
         $response = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($response === false) {
             throw new \RuntimeException("Error de connexió amb $url: $error");

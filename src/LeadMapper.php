@@ -36,7 +36,7 @@ final class LeadMapper
         }
 
         if (!isset($vals['name'])) {
-            $vals['name'] = self::title($form, $data);
+            $vals['name'] = self::title($form, $data, $vals);
         }
 
         foreach (['team_id', 'user_id', 'source_id', 'medium_id', 'campaign_id'] as $key) {
@@ -53,16 +53,21 @@ final class LeadMapper
         return $vals;
     }
 
-    /** Títol del lead a partir de la plantilla, p. ex. "{form} - {nom} {cognoms}". */
-    public static function title(array $form, array $data): string
+    /**
+     * Títol del lead a partir de la plantilla, p. ex. "{form} - {nom} {cognoms}".
+     * Els marcadors poden ser noms de camp del formulari o camps d'Odoo ja mapats ({contact_name}).
+     */
+    public static function title(array $form, array $data, array $vals = []): string
     {
         $template = trim((string) ($form['odoo']['name_template'] ?? '')) ?: '{form} - {contact_name}';
         $byName = [];
+        foreach ($vals as $key => $value) {
+            if (is_string($value)) {
+                $byName[$key] = $value;
+            }
+        }
         foreach ($form['fields'] as $f) {
             $byName[$f['name']] = FormSchema::display($f, $data[$f['name']] ?? '');
-            if (($f['odoo_field'] ?? '') !== '' && !isset($byName[$f['odoo_field']])) {
-                $byName[$f['odoo_field']] = $byName[$f['name']];
-            }
         }
         $title = preg_replace_callback('/\{([a-z0-9_]+)\}/', static function (array $m) use ($form, $byName): string {
             return $m[1] === 'form' ? $form['title'] : ($byName[$m[1]] ?? '');
