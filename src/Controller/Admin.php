@@ -6,7 +6,8 @@ namespace App\Controller;
 use App\Auth;
 use App\Csrf;
 use App\FormSchema;
-use App\LeadService;
+use App\ContactMapper;
+use App\ContactService;
 use App\OdooClient;
 use App\Repo\Forms;
 use App\Repo\Submissions;
@@ -16,6 +17,9 @@ final class Admin
 {
     private const PER_PAGE = 50;
     private const CATALOG_TTL = 600;
+
+    /** Idiomes de contacte disponibles a Mercuri (res.partner.lang). */
+    public const LANGS = ['ca_ES' => 'Català', 'es_ES' => 'Castellà', 'en_GB' => 'Anglès'];
 
     private array $user;
 
@@ -111,6 +115,18 @@ final class Admin
         if ($fields === []) {
             $errors[] = 'Afegeix com a mínim un camp.';
         }
+        $targets = array_column($fields, 'odoo_field');
+        if (!in_array('email', $targets, true)) {
+            $errors[] = "Cal un camp mapat al camp d'Odoo «email»: és el que identifica el contacte.";
+        }
+        if (array_intersect(ContactMapper::NAME_FIELDS, $targets) === []) {
+            $errors[] = 'Cal com a mínim un camp mapat al nom del contacte (firstname, lastname, lastname2 o name).';
+        }
+        $subtypes = array_values(array_filter(array_map('intval', (array) ($in['contact_subtype_ids'] ?? []))));
+        if ($subtypes === []) {
+            $errors[] = 'Tria com a mínim un subtipus de contacte (és obligatori a Odoo).';
+        }
+        $lang = (string) ($in['lang'] ?? '');
 
         $redirectUrl = trim((string) ($in['redirect_url'] ?? ''));
         if ($redirectUrl !== '' && !preg_match('#^https?://#i', $redirectUrl)) {
@@ -130,14 +146,11 @@ final class Admin
             'fields' => $fields,
             'odoo' => [
                 'env' => OdooClient::envName(),
-                'lead_type' => ($in['lead_type'] ?? '') === 'opportunity' ? 'opportunity' : 'lead',
-                'team_id' => (int) ($in['team_id'] ?? 0),
-                'user_id' => (int) ($in['user_id'] ?? 0),
-                'tag_ids' => array_values(array_filter(array_map('intval', (array) ($in['tag_ids'] ?? [])))),
-                'source_id' => (int) ($in['source_id'] ?? 0),
-                'medium_id' => (int) ($in['medium_id'] ?? 0),
-                'campaign_id' => (int) ($in['campaign_id'] ?? 0),
-                'name_template' => trim((string) ($in['name_template'] ?? '')),
+                'model' => ContactService::MODEL,
+                'contact_subtype_ids' => $subtypes,
+                'category_ids' => array_values(array_filter(array_map('intval', (array) ($in['category_ids'] ?? [])))),
+                'origin_contact_id' => (int) ($in['origin_contact_id'] ?? 0),
+                'lang' => isset(self::LANGS[$lang]) ? $lang : '',
             ],
         ];
 
@@ -195,13 +208,17 @@ final class Admin
             'success_message' => "Gràcies! Hem rebut les teves dades i aviat ens posarem en contacte amb tu.",
             'redirect_url' => '', 'accent_color' => '', 'is_active' => true,
             'fields' => [
-                $field('nom', 'Nom', 'text', true, 'contact_name', 'half'),
-                $field('cognoms', 'Cognoms', 'text', true, 'contact_name', 'half'),
-                $field('email', 'Correu electrònic', 'email', true, 'email_from', 'half'),
+                $field('nom', 'Nom', 'text', true, 'firstname'),
+                $field('cognom1', 'Primer cognom', 'text', true, 'lastname', 'half'),
+                $field('cognom2', 'Segon cognom', 'text', false, 'lastname2', 'half'),
+                $field('email', 'Correu electrònic', 'email', true, 'email', 'half'),
                 $field('telefon', 'Telèfon', 'tel', false, 'phone', 'half'),
                 $field('consentiment', "Accepto la política de privacitat", 'consent', true, ''),
             ],
-            'odoo' => ['env' => OdooClient::envName(), 'lead_type' => 'lead', 'tag_ids' => [], 'name_template' => '{form} - {contact_name}'],
+            'odoo' => [
+                'env' => OdooClient::envName(), 'model' => ContactService::MODEL,
+                'contact_subtype_ids' => [], 'category_ids' => [], 'origin_contact_id' => 0, 'lang' => '',
+            ],
         ];
     }
 
@@ -239,9 +256,9 @@ final class Admin
     private function retry(int $id): void
     {
         Submissions::find($id) ?? abort(404, 'Enviament no trobat.');
-        $result = LeadService::send($id);
+        $result = ContactService::send($id);
         $result['ok']
-            ? flash('ok', "Lead creat a Odoo (ID {$result['lead_id']}).")
+            ? flash('ok', sprintf('Contacte %s a Odoo (ID %d).', $result['action'] === 'created' ? 'creat' : 'actualitzat', $result['odoo_id']))
             : flash('error', 'Odoo ha tornat a fallar: ' . $result['error']);
         redirect(path('/admin/submissions/' . $id));
     }
@@ -257,10 +274,12 @@ final class Admin
             $info['version'] = $client->version()['server_version'] ?? '?';
             $info['uid'] = $client->uid();
             $info['ok'] = true;
-            try { // Odoo 18 prefereix has_access(); fins a Odoo 17 només hi ha check_access_rights()
-                $info['can_create'] = (bool) $client->executeKw('crm.lead', 'has_access', ['create']);
-            } catch (\Throwable) {
-                $info['can_create'] = (bool) $client->executeKw('crm.lead', 'check_access_rights', ['create'], ['raise_exception' => false]);
+            foreach (['create', 'write'] as $op) {
+                try { // Odoo 18 prefereix has_access(); fins a Odoo 17 només hi ha check_access_rights()
+                    $info["can_$op"] = (bool) $client->executeKw(ContactService::MODEL, 'has_access', [$op]);
+                } catch (\Throwable) {
+                    $info["can_$op"] = (bool) $client->executeKw(ContactService::MODEL, 'check_access_rights', [$op], ['raise_exception' => false]);
+                }
             }
         } catch (\Throwable $e) {
             $info['error'] = $e->getMessage();
@@ -268,32 +287,54 @@ final class Admin
         $this->view('odoo', ['title' => 'Connexió amb Odoo', 'info' => $info]);
     }
 
-    /** Llistes d'Odoo per a l'editor (equips, comercials, etiquetes, UTM i camps de crm.lead). */
+    /** Subtipus de contacte agrupats pel seu tipus; els noms repetits dins d'un tipus porten l'ID. */
+    private static function subtypeOptions(OdooClient $c): array
+    {
+        $rows = $c->searchRead('uab.subtipo.contacto', [], ['id', 'name', 'type_id'], 0, 'name');
+        $count = [];
+        foreach ($rows as $r) {
+            $key = ($r['type_id'][0] ?? 0) . '|' . $r['name'];
+            $count[$key] = ($count[$key] ?? 0) + 1;
+        }
+        $options = [];
+        foreach ($rows as $r) {
+            $dup = $count[($r['type_id'][0] ?? 0) . '|' . $r['name']] > 1;
+            $options[] = [
+                'id' => $r['id'],
+                'name' => $r['name'] . ($dup ? " (#{$r['id']})" : ''),
+                'group' => $r['type_id'][1] ?? 'Sense tipus',
+            ];
+        }
+        usort($options, static fn ($a, $b) => [$a['group'], $a['name']] <=> [$b['group'], $b['name']]);
+        return $options;
+    }
+
+    /** Llistes d'Odoo per a l'editor: subtipus i origen de contacte, etiquetes i camps de res.partner. */
     private function catalog(): void
     {
         $env = OdooClient::envName();
         $cacheFile = APP_ROOT . "/data/catalog-$env.json";
         if (empty($_GET['refresh']) && is_file($cacheFile) && filemtime($cacheFile) > time() - self::CATALOG_TTL) {
-            json_response(json_decode((string) file_get_contents($cacheFile), true));
+            $cached = json_decode((string) file_get_contents($cacheFile), true);
+            if (isset($cached['contact_subtypes'])) { // ignora la memòria cau de versions anteriors
+                json_response($cached);
+            }
         }
         try {
             $c = OdooClient::fromEnv();
             $fields = [];
-            foreach ($c->fieldsGet('crm.lead') as $name => $def) {
-                if (empty($def['readonly']) && in_array($def['type'], ['char', 'text', 'html', 'boolean', 'integer', 'float', 'date', 'selection'], true)) {
+            foreach ($c->fieldsGet(ContactService::MODEL) as $name => $def) {
+                if (empty($def['readonly']) && in_array($def['type'], ['char', 'text', 'boolean', 'integer', 'float', 'date'], true)) {
                     $fields[] = ['name' => $name, 'label' => $def['string'], 'type' => $def['type']];
                 }
             }
             usort($fields, static fn ($a, $b) => strcmp($a['label'], $b['label']));
             $catalog = [
                 'env' => $env,
-                'teams' => $c->searchRead('crm.team'),
-                'users' => $c->searchRead('res.users', [['share', '=', false]], ['id', 'name'], 1000),
-                'tags' => $c->searchRead('crm.tag'),
-                'sources' => $c->searchRead('utm.source', [], ['id', 'name'], 1000),
-                'mediums' => $c->searchRead('utm.medium', [], ['id', 'name'], 1000),
-                'campaigns' => $c->searchRead('utm.campaign', [], ['id', 'name'], 1000),
-                'lead_fields' => $fields,
+                'contact_subtypes' => self::subtypeOptions($c),
+                'origins' => $c->searchRead('uab.origin.contacto', [], ['id', 'name']),
+                'partner_tags' => $c->searchRead('res.partner.category', [], ['id', 'name'], 1000),
+                'contact_fields' => $fields,
             ];
             file_put_contents($cacheFile, json_encode($catalog, JSON_UNESCAPED_UNICODE), LOCK_EX);
             json_response($catalog);

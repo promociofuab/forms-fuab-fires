@@ -23,20 +23,22 @@ final class FormSchema
 
     public const WITH_OPTIONS = ['select', 'radio', 'checkboxes'];
 
-    /** Camps habituals de crm.lead, per suggerir el mapatge si Odoo no respon. */
-    public const COMMON_LEAD_FIELDS = [
-        'contact_name' => 'Nom del contacte',
-        'email_from' => 'Correu electrònic',
+    /** Camps habituals de res.partner, per suggerir el mapatge si Odoo no respon. */
+    public const COMMON_CONTACT_FIELDS = [
+        'firstname' => 'Nom',
+        'lastname' => 'Primer cognom',
+        'lastname2' => 'Segon cognom',
+        'email' => 'Correu electrònic',
         'phone' => 'Telèfon',
         'mobile' => 'Mòbil',
-        'partner_name' => 'Nom de l\'empresa',
         'function' => 'Càrrec',
-        'website' => 'Lloc web',
+        'company_name' => 'Nom de l\'empresa',
         'street' => 'Adreça',
         'zip' => 'Codi postal',
         'city' => 'Població',
-        'description' => 'Notes internes',
-        'name' => 'Títol de l\'oportunitat',
+        'website' => 'Lloc web',
+        'niu' => 'NIU',
+        'name' => 'Nom complet (si no es fan servir nom i cognoms)',
     ];
 
     /**

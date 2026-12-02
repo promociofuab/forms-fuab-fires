@@ -1,6 +1,7 @@
-# Formularis FUAB → Odoo CRM
+# Formularis FUAB → Contactes d'Odoo
 
-Aplicació PHP per crear formularis públics que entren leads (`crm.lead`) a Odoo (Mercuri: Odoo 15; compatible fins a 18).
+Aplicació PHP per crear formularis públics que desen les persones com a contactes (`res.partner`) a Odoo
+(Mercuri: Odoo 15 amb el mòdul propi de la UAB). No es creen leads ni oportunitats.
 El panell de gestió està protegit amb l'SSO de la UAB (CAS); els formularis són públics i es poden incrustar en qualsevol web.
 
 ## Requisits
@@ -42,16 +43,22 @@ bin/               ← scripts de línia d'ordres (reintents)
 
 ### Usuari d'integració a Odoo
 
-L'usuari `noreply@mercuri.uab.cat` necessita permisos de **CRM / Usuari** per crear leads, i de lectura sobre equips,
-etiquetes i UTM (per als desplegables de l'editor). La pàgina **Odoo** del panell comprova connexió i permisos.
+L'usuari `noreply@mercuri.uab.cat` necessita permisos per **crear i modificar contactes**, i de lectura sobre els subtipus
+(`uab.subtipo.contacto`) i orígens (`uab.origin.contacto`) de contacte i les etiquetes. La pàgina **Odoo** del panell comprova
+connexió i permisos.
 
 ## Ús
 
-- **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i destinació a Odoo (equip, comercial, etiquetes, UTM).
-- Cada camp es pot mapar a un camp de `crm.lead` (`contact_name`, `email_from`, `phone`, `partner_name`, camps `x_`…).
-  Diversos camps cap al mateix camp s'hi concatenen (Nom + Cognoms → `contact_name`).
-  **Totes** les respostes queden també a les notes internes (`description`) del lead.
-- **Incrustació**: el panell genera el codi `<iframe>` amb alçada automàtica. Accepta `?utm_source=…` i valors per a camps ocults (`?nom_camp=valor`).
+- **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **subtipus de contacte**
+  (obligatori; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
+- Cada camp es pot mapar a un camp de `res.partner` (`firstname`, `lastname`, `lastname2`, `email`, `phone`, `niu`…).
+  És obligatori mapar un camp a `email` i com a mínim un al nom. Diversos camps cap al mateix camp s'hi concatenen.
+  Les respostes **sense** camp d'Odoo no s'envien a Odoo: només queden a l'historial d'enviaments de l'aplicació.
+- **Contactes existents**: es busquen pel correu (sense distingir majúscules). Si ja existeix, **no se sobreescriu cap dada**:
+  només s'omplen els camps buits i s'hi afegeixen el tipus, el subtipus i les etiquetes del formulari (sense treure'n cap).
+  Si no existeix, es crea.
+- **Incrustació**: el panell genera el codi `<iframe>` amb alçada automàtica. Accepta valors per a camps ocults (`?nom_camp=valor`);
+  els paràmetres `utm_*` es registren a l'historial d'enviaments.
 - **Enviaments**: cada resposta es desa localment *abans* d'enviar-la a Odoo. Si Odoo falla, queda en estat *Error* i es pot reintentar
   des del panell o automàticament:
 

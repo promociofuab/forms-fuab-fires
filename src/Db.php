@@ -41,6 +41,16 @@ final class Db
         return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
     }
 
+    private static function addColumn(PDO $pdo, string $table, string $column, string $definition): void
+    {
+        $columns = self::isSqlite($pdo)
+            ? array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(), 'name')
+            : array_column($pdo->query("SHOW COLUMNS FROM $table")->fetchAll(), 'Field');
+        if (!in_array($column, $columns, true)) {
+            $pdo->exec("ALTER TABLE $table ADD COLUMN $column $definition");
+        }
+    }
+
     private static function migrate(PDO $pdo): void
     {
         if (self::isSqlite($pdo)) {
@@ -91,6 +101,11 @@ final class Db
             updated_at $dt,
             FOREIGN KEY (form_id) REFERENCES forms(id)
         )$suffix");
+
+        // v0.2: destinació a contactes (res.partner). lead_id es manté per als enviaments antics.
+        self::addColumn($pdo, 'submissions', 'odoo_model', $str);
+        self::addColumn($pdo, 'submissions', 'odoo_id', 'INTEGER');
+        self::addColumn($pdo, 'submissions', 'odoo_action', $str);
 
         foreach ([
             'idx_submissions_form' => 'submissions (form_id, created_at)',

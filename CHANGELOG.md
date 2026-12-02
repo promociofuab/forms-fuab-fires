@@ -7,6 +7,24 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+### Canviat
+
+- **Els enviaments es desen com a contactes (`res.partner`) en lloc de leads (`crm.lead`).**
+  Si ja existeix un contacte amb el mateix correu (cerca exacta sense distingir majúscules), s'actualitza sense
+  sobreescriure cap dada: només s'omplen camps buits i s'hi afegeixen tipus, subtipus i etiquetes. Les relacions
+  s'envien sempre com a llista completa, perquè el mòdul UAB de Mercuri substitueix els subtipus si se n'afegeix
+  un de sol amb l'ordre `(4, id)`.
+- La configuració d'Odoo de cada formulari ara és: subtipus de contacte (obligatori; el tipus se'n dedueix),
+  origen del contacte, etiquetes i idioma. Cal mapar un camp a `email` i com a mínim un al nom.
+- El formulari nou per defecte mapa Nom, Primer cognom i Segon cognom a `firstname`, `lastname` i `lastname2`.
+- La pàgina de diagnòstic d'Odoo comprova els permisos de crear i modificar contactes.
+- L'historial d'enviaments mostra el contacte associat i si s'ha creat o actualitzat.
+
+### Eliminat
+
+- Creació de leads i la seva configuració (tipus de registre, equip, comercial, etiquetes de CRM, UTM i títol del lead).
+- Les respostes ja no es copien a Odoo: només s'envien els camps mapats. L'UTM i la pàgina d'origen queden a l'historial local.
+
 ## [0.1.0] - 2026-12-02
 
 Primera versió funcional, verificada amb proves de punta a punta contra Odoo PRE.

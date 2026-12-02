@@ -43,7 +43,7 @@ $summary = static function (array $row): string {
 <?php else: ?>
 <table class="table">
     <thead>
-    <tr><th>#</th><th>Data</th><th>Formulari</th><th>Dades</th><th>Estat</th><th>Lead</th></tr>
+    <tr><th>#</th><th>Data</th><th>Formulari</th><th>Dades</th><th>Estat</th><th>Odoo</th></tr>
     </thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
@@ -53,7 +53,7 @@ $summary = static function (array $row): string {
             <td><?= e($r['form_title']) ?></td>
             <td><a href="<?= e(path('/admin/submissions/' . $r['id'])) ?>"><?= e($summary($r)) ?></a></td>
             <td><span class="badge badge-<?= e($r['status']) ?>"><?= e(Submissions::STATUSES[$r['status']] ?? $r['status']) ?></span></td>
-            <td><?= $r['lead_id'] ? e(strtoupper((string) $r['odoo_env'])) . ' #' . (int) $r['lead_id'] : '—' ?></td>
+            <td class="nowrap"><?= ($label = Submissions::odooLabel($r)) ? e(strtoupper((string) $r['odoo_env']) . ' · ' . $label) : '—' ?></td>
         </tr>
     <?php endforeach; ?>
     </tbody>

@@ -6,7 +6,7 @@ namespace App\Controller;
 use App\Csrf;
 use App\Env;
 use App\FormSchema;
-use App\LeadService;
+use App\ContactService;
 use App\Repo\Forms;
 use App\Repo\Submissions;
 
@@ -82,7 +82,7 @@ final class PublicForm
         ];
         $id = Submissions::create($form['id'], $data, $meta, $ipHash);
         // L'enviament ja és desat: si Odoo falla, es pot reintentar des del panell
-        LeadService::send($id);
+        ContactService::send($id);
 
         if (!empty($form['redirect_url'])) {
             render('public/redirect', ['form' => $form, 'title' => $form['title']], 'public/layout');

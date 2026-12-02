@@ -80,6 +80,11 @@ final class OdooClient
         return $id;
     }
 
+    public function write(string $model, array $ids, array $vals): bool
+    {
+        return (bool) $this->executeKw($model, 'write', [$ids, $vals]);
+    }
+
     public function fieldsGet(string $model): array
     {
         return (array) $this->executeKw($model, 'fields_get', [], ['attributes' => ['string', 'type', 'readonly', 'required']]);

@@ -84,12 +84,26 @@ final class Submissions
         return (int) $st->fetchColumn();
     }
 
-    public static function markSent(int $id, string $env, int $leadId): void
+    /** @param string $action 'created' | 'updated' */
+    public static function markSent(int $id, string $env, int $odooId, string $action, string $model = 'res.partner'): void
     {
         Db::pdo()->prepare(
-            "UPDATE submissions SET status = 'sent', odoo_env = ?, lead_id = ?, error = NULL,
-             attempts = attempts + 1, updated_at = ? WHERE id = ?"
-        )->execute([$env, $leadId, now(), $id]);
+            "UPDATE submissions SET status = 'sent', odoo_env = ?, odoo_model = ?, odoo_id = ?, odoo_action = ?,
+             error = NULL, attempts = attempts + 1, updated_at = ? WHERE id = ?"
+        )->execute([$env, $model, $odooId, $action, now(), $id]);
+    }
+
+    /** Text curt del registre d'Odoo associat, p. ex. "Contacte #123 (creat)". */
+    public static function odooLabel(array $row): ?string
+    {
+        if (!empty($row['odoo_id'])) {
+            $action = ['created' => 'creat', 'updated' => 'actualitzat'][$row['odoo_action'] ?? ''] ?? '';
+            return 'Contacte #' . (int) $row['odoo_id'] . ($action !== '' ? " ($action)" : '');
+        }
+        if (!empty($row['lead_id'])) {
+            return 'Lead #' . (int) $row['lead_id'];
+        }
+        return null;
     }
 
     public static function markError(int $id, string $env, string $error): void

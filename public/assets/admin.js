@@ -147,7 +147,7 @@
 
     render();
 
-    // ---- Catàlegs d'Odoo (equips, comercials, etiquetes, UTM, camps de crm.lead) ----
+    // ---- Catàlegs d'Odoo (tipus i origen de contacte, etiquetes, camps de res.partner) ----
     var status = document.getElementById('catalog-status');
     fetch(config.catalogUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.json(); })
@@ -158,17 +158,23 @@
                 var current = JSON.parse(sel.dataset.current || '[]');
                 var html = sel.multiple ? '' : '<option value="">— Cap —</option>';
                 var known = {};
+                var group = null;
                 items.forEach(function (it) {
                     known[it.id] = true;
+                    if (it.group !== undefined && it.group !== group) { // opcions agrupades (p. ex. subtipus per tipus)
+                        html += (group !== null ? '</optgroup>' : '') + '<optgroup label="' + esc(it.group) + '">';
+                        group = it.group;
+                    }
                     html += '<option value="' + it.id + '"' + (current.indexOf(it.id) !== -1 ? ' selected' : '') + '>' + esc(it.name) + '</option>';
                 });
+                if (group !== null) html += '</optgroup>';
                 current.forEach(function (id) { // valors desats que ja no existeixen a Odoo
                     if (!known[id]) html += '<option value="' + id + '" selected>ID ' + id + ' (no trobat a Odoo)</option>';
                 });
                 sel.innerHTML = html;
             });
-            if (data.lead_fields && data.lead_fields.length) {
-                document.getElementById('odoo-fields').innerHTML = data.lead_fields.map(function (f) {
+            if (data.contact_fields && data.contact_fields.length) {
+                document.getElementById('odoo-fields').innerHTML = data.contact_fields.map(function (f) {
                     return '<option value="' + esc(f.name) + '">' + esc(f.label + ' (' + f.type + ')') + '</option>';
                 }).join('');
             }

@@ -17,8 +17,8 @@ foreach ($form['fields'] ?? [] as $f) {
     <h2>Estat a Odoo</h2>
     <p>
         <span class="badge badge-<?= e($s['status']) ?>"><?= e(Submissions::STATUSES[$s['status']] ?? $s['status']) ?></span>
-        <?php if ($s['lead_id']): ?>
-            Lead <strong>#<?= (int) $s['lead_id'] ?></strong> a Odoo <?= e(strtoupper((string) $s['odoo_env'])) ?>
+        <?php if ($label = Submissions::odooLabel($s)): ?>
+            <strong><?= e($label) ?></strong> a Odoo <?= e(strtoupper((string) $s['odoo_env'])) ?>
         <?php endif; ?>
         <span class="muted small">· <?= (int) $s['attempts'] ?> intent(s) · actualitzat <?= e($s['updated_at']) ?></span>
     </p>

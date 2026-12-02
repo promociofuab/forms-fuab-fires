@@ -4,7 +4,8 @@ use App\FormSchema;
 
 $isNew = !isset($form['id']);
 $action = $isNew ? path('/admin/forms/new') : path('/admin/forms/' . $form['id']);
-$odoo = $form['odoo'] + ['lead_type' => 'lead', 'tag_ids' => [], 'name_template' => ''];
+$odoo = $form['odoo'] + ['contact_subtype_ids' => [], 'category_ids' => [], 'origin_contact_id' => 0, 'lang' => ''];
+$langs = \App\Controller\Admin::LANGS;
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
 $publicUrl = $isNew ? null : url('/f/' . $form['slug']);
 
@@ -13,7 +14,7 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
     $ids = array_values(array_filter(array_map('intval', (array) $current)));
     $html = sprintf(
         '<select name="%s" data-catalog="%s" data-current="%s"%s>',
-        e($name . ($multiple ? '[]' : '')), e($catalog), e(json_encode($ids)), $multiple ? ' multiple size="6"' : ''
+        e($name . ($multiple ? '[]' : '')), e($catalog), e(json_encode($ids)), $multiple ? ' multiple size="8"' : ''
     );
     if (!$multiple) {
         $html .= '<option value="">— Cap —</option>';
@@ -44,7 +45,7 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
 <?php if (!$isNew && ($form['odoo']['env'] ?? $odooEnv) !== $odooEnv): ?>
     <div class="alert alert-warn">
         Aquest formulari es va configurar contra Odoo <?= e(strtoupper($form['odoo']['env'])) ?> i ara l'entorn actiu és
-        <?= e(strtoupper($odooEnv)) ?>. Els identificadors d'equip, comercial, etiquetes i UTM poden no coincidir: revisa'ls i desa.
+        <?= e(strtoupper($odooEnv)) ?>. Els subtipus, l'origen i les etiquetes de contacte poden no coincidir: revisa'ls i desa.
     </div>
 <?php endif; ?>
 
@@ -89,12 +90,14 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
             <button type="button" class="btn" id="add-field">+ Afegeix camp</button>
         </div>
         <p class="muted small">
-            «Camp d'Odoo» indica on es desa cada resposta al lead (<code>crm.lead</code>). Si diversos camps apunten al mateix
-            (p. ex. Nom i Cognoms → <code>contact_name</code>) s'hi concatenen. Totes les respostes s'afegeixen també a les notes internes del lead.
+            «Camp d'Odoo» indica on es desa cada resposta al contacte (<code>res.partner</code>). Cal mapar un camp a
+            <code>email</code> (identifica el contacte) i com a mínim un al nom (<code>firstname</code>, <code>lastname</code>,
+            <code>lastname2</code>). Si diversos camps apunten al mateix, s'hi concatenen. Les respostes sense camp d'Odoo
+            <strong>no s'envien</strong> a Odoo: només queden a l'historial d'enviaments d'aquesta aplicació.
         </p>
         <div id="fields" class="fields"></div>
         <datalist id="odoo-fields">
-            <?php foreach (FormSchema::COMMON_LEAD_FIELDS as $name => $label): ?>
+            <?php foreach (FormSchema::COMMON_CONTACT_FIELDS as $name => $label): ?>
                 <option value="<?= e($name) ?>"><?= e($label) ?></option>
             <?php endforeach; ?>
         </datalist>
@@ -102,30 +105,32 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
 
     <section class="card">
         <div class="section-head">
-            <h2>Destinació a Odoo</h2>
+            <h2>Contacte a Odoo</h2>
             <span class="muted small" id="catalog-status">Carregant dades d'Odoo <?= e(strtoupper($odooEnv)) ?>…</span>
         </div>
+        <p class="muted small">
+            Cada enviament es desa com a contacte. Si ja n'hi ha un amb el mateix correu, s'actualitza
+            <strong>sense sobreescriure</strong> cap dada: només s'omplen els camps buits i s'hi afegeixen el tipus, el subtipus i les etiquetes.
+        </p>
         <div class="grid">
-            <label>Tipus de registre
-                <select name="lead_type">
-                    <option value="lead" <?= $odoo['lead_type'] === 'lead' ? 'selected' : '' ?>>Iniciativa (lead)</option>
-                    <option value="opportunity" <?= $odoo['lead_type'] === 'opportunity' ? 'selected' : '' ?>>Oportunitat</option>
+            <label>Subtipus de contacte * <?= $odooSelect('contact_subtype_ids', 'contact_subtypes', $odoo['contact_subtype_ids'], true) ?>
+                <small>Obligatori a Odoo (agrupats per tipus; el tipus s'assigna automàticament). Ctrl/Cmd + clic per triar-ne diversos.</small>
+            </label>
+            <label>Etiquetes <?= $odooSelect('category_ids', 'partner_tags', $odoo['category_ids'], true) ?>
+                <small>Opcional.</small>
+            </label>
+            <label>Origen del contacte <?= $odooSelect('origin_contact_id', 'origins', $odoo['origin_contact_id']) ?>
+                <small>Només s'assigna si el contacte no en té cap.</small>
+            </label>
+            <label>Idioma del contacte
+                <select name="lang">
+                    <option value="">— Per defecte d'Odoo —</option>
+                    <?php foreach ($langs as $code => $label): ?>
+                        <option value="<?= e($code) ?>" <?= $odoo['lang'] === $code ? 'selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
                 </select>
+                <small>Només per a contactes nous.</small>
             </label>
-            <label>Títol del lead
-                <input type="text" name="name_template" value="<?= e($odoo['name_template']) ?>" placeholder="{form} - {contact_name}">
-                <small><code>{form}</code> = títol del formulari; <code>{nom_camp}</code> = resposta d'un camp.</small>
-            </label>
-            <label>Equip de vendes <?= $odooSelect('team_id', 'teams', $odoo['team_id'] ?? 0) ?></label>
-            <label>Comercial assignat <?= $odooSelect('user_id', 'users', $odoo['user_id'] ?? 0) ?></label>
-            <label>Etiquetes <?= $odooSelect('tag_ids', 'tags', $odoo['tag_ids'], true) ?>
-                <small>Ctrl/Cmd + clic per seleccionar-ne diverses.</small>
-            </label>
-            <div class="stack">
-                <label>Font (UTM source) <?= $odooSelect('source_id', 'sources', $odoo['source_id'] ?? 0) ?></label>
-                <label>Mitjà (UTM medium) <?= $odooSelect('medium_id', 'mediums', $odoo['medium_id'] ?? 0) ?></label>
-                <label>Campanya (UTM campaign) <?= $odooSelect('campaign_id', 'campaigns', $odoo['campaign_id'] ?? 0) ?></label>
-            </div>
         </div>
     </section>
 
@@ -149,7 +154,7 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
                 $publicUrl, $form['slug'], e($form['title']),
                 parse_url($publicUrl, PHP_URL_SCHEME) . '://' . parse_url($publicUrl, PHP_URL_HOST) . (parse_url($publicUrl, PHP_URL_PORT) ? ':' . parse_url($publicUrl, PHP_URL_PORT) : '')
             )) ?></textarea>
-            <small>Pots afegir paràmetres UTM a l'URL (<code>?utm_source=…&amp;utm_campaign=…</code>) i omplir camps ocults (<code>?nom_camp=valor</code>).</small>
+            <small>Pots omplir camps ocults des de l'URL (<code>?nom_camp=valor</code>). Els paràmetres UTM (<code>?utm_source=…</code>) es registren a l'historial d'enviaments de l'aplicació, no a Odoo.</small>
         </label>
     </section>
 

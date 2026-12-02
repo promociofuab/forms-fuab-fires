@@ -15,7 +15,10 @@
         <dt>Usuari d'integració</dt><dd><?= e($info['login'] ?? '—') ?></dd>
         <dt>Versió del servidor</dt><dd><?= e($info['version'] ?? '—') ?></dd>
         <dt>UID</dt><dd><?= e($info['uid'] ?? '—') ?></dd>
-        <dt>Pot crear leads</dt><dd><?= isset($info['can_create']) ? ($info['can_create'] ? 'Sí' : '<strong>No</strong>: cal donar permisos de CRM a l\'usuari') : '—' ?></dd>
+        <?php foreach (['create' => 'Pot crear contactes', 'write' => 'Pot actualitzar contactes'] as $op => $label): ?>
+            <dt><?= e($label) ?></dt>
+            <dd><?= isset($info["can_$op"]) ? ($info["can_$op"] ? 'Sí' : '<strong>No</strong>: cal donar permisos sobre contactes a l\'usuari') : '—' ?></dd>
+        <?php endforeach; ?>
     </dl>
     <p class="muted small">Per canviar d'entorn, modifica <code>ODOO_ENV</code> (pre/pro) al fitxer <code>.env</code> del servidor.</p>
 </section>

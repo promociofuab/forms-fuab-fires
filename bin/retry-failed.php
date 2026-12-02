@@ -15,7 +15,7 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/src/bootstrap.php';
 // Les URL que es desen a les notes del lead depenen d'APP_URL, que es llegeix del .env
 
-use App\LeadService;
+use App\ContactService;
 use App\Repo\Submissions;
 
 $maxAttempts = 5;
@@ -28,13 +28,13 @@ foreach ($argv as $arg) {
 $ids = Submissions::retryable($maxAttempts);
 $ok = 0;
 foreach ($ids as $id) {
-    $result = LeadService::send($id);
+    $result = ContactService::send($id);
     if ($result['ok']) {
         $ok++;
-        echo "#$id → lead {$result['lead_id']}\n";
+        echo "#$id → contacte {$result['odoo_id']} ({$result['action']})\n";
     } else {
         echo "#$id ✗ {$result['error']}\n";
     }
 }
-printf("%d enviaments revisats, %d creats a Odoo.\n", count($ids), $ok);
+printf("%d enviaments revisats, %d enviats a Odoo.\n", count($ids), $ok);
 exit(count($ids) === $ok ? 0 : 1);
