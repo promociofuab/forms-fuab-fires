@@ -51,6 +51,8 @@ connexió i permisos.
 
 - **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **subtipus de contacte**
   (obligatori; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
+- **Visió FUAB**: tots els contactes de l'eina han de dur la visió FUAB (`ODOO_CONTACT_VISION`). Per això només es poden triar
+  subtipus d'aquesta visió; si un contacte existent és d'una altra visió, s'hi afegeix la FUAB sense treure les que tenia.
 - Cada camp es pot mapar a un camp de `res.partner` (`firstname`, `lastname`, `lastname2`, `email`, `phone`, `niu`…).
   És obligatori mapar un camp a `email` i com a mínim un al nom. Diversos camps cap al mateix camp s'hi concatenen.
   Les respostes **sense** camp d'Odoo no s'envien a Odoo: només queden a l'historial d'enviaments de l'aplicació.

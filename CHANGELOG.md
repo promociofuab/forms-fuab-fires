@@ -16,6 +16,9 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
   un de sol amb l'ordre `(4, id)`.
 - La configuració d'Odoo de cada formulari ara és: subtipus de contacte (obligatori; el tipus se'n dedueix),
   origen del contacte, etiquetes i idioma. Cal mapar un camp a `email` i com a mínim un al nom.
+- **Tots els contactes creats o actualitzats per l'eina duen la visió FUAB** (configurable amb `ODOO_CONTACT_VISION`).
+  L'editor només ofereix subtipus d'aquesta visió (indicant totes les visions de cada subtipus), en desar es valida
+  a Odoo i, després d'enviar, es garanteix que el contacte la porta (afegint-la sense treure'n cap altra).
 - El formulari nou per defecte mapa Nom, Primer cognom i Segon cognom a `firstname`, `lastname` i `lastname2`.
 - La pàgina de diagnòstic d'Odoo comprova els permisos de crear i modificar contactes.
 - L'historial d'enviaments mostra el contacte associat i si s'ha creat o actualitzat.

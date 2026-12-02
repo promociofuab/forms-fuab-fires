@@ -125,6 +125,14 @@ final class Admin
         $subtypes = array_values(array_filter(array_map('intval', (array) ($in['contact_subtype_ids'] ?? []))));
         if ($subtypes === []) {
             $errors[] = 'Tria com a mínim un subtipus de contacte (és obligatori a Odoo).';
+        } else {
+            // Tots els contactes de l'eina han de dur la visió obligatòria (FUAB): es comprova a Odoo
+            try {
+                $client = OdooClient::fromEnv();
+                $errors = array_merge($errors, ContactService::checkSubtypes($client, $subtypes, ContactService::visionId($client)));
+            } catch (\Throwable $e) {
+                $errors[] = "No s'han pogut comprovar els subtipus a Odoo: " . $e->getMessage();
+            }
         }
         $lang = (string) ($in['lang'] ?? '');
 
@@ -287,10 +295,15 @@ final class Admin
         $this->view('odoo', ['title' => 'Connexió amb Odoo', 'info' => $info]);
     }
 
-    /** Subtipus de contacte agrupats pel seu tipus; els noms repetits dins d'un tipus porten l'ID. */
+    /**
+     * Subtipus de contacte de la visió obligatòria (FUAB), agrupats pel seu tipus.
+     * Cada opció indica totes les visions del subtipus; els noms repetits dins d'un tipus porten l'ID.
+     */
     private static function subtypeOptions(OdooClient $c): array
     {
-        $rows = $c->searchRead('uab.subtipo.contacto', [], ['id', 'name', 'type_id'], 0, 'name');
+        $visionId = ContactService::visionId($c);
+        $visions = array_column($c->searchRead('uab.vision', [], ['id', 'name']), 'name', 'id');
+        $rows = $c->searchRead('uab.subtipo.contacto', [['vision_ids', 'in', [$visionId]]], ['id', 'name', 'type_id', 'vision_ids'], 0, 'name');
         $count = [];
         foreach ($rows as $r) {
             $key = ($r['type_id'][0] ?? 0) . '|' . $r['name'];
@@ -299,9 +312,10 @@ final class Admin
         $options = [];
         foreach ($rows as $r) {
             $dup = $count[($r['type_id'][0] ?? 0) . '|' . $r['name']] > 1;
+            $names = array_map(static fn ($id) => $visions[$id] ?? "#$id", (array) $r['vision_ids']);
             $options[] = [
                 'id' => $r['id'],
-                'name' => $r['name'] . ($dup ? " (#{$r['id']})" : ''),
+                'name' => $r['name'] . ($dup ? " (#{$r['id']})" : '') . ' · ' . implode(', ', $names),
                 'group' => $r['type_id'][1] ?? 'Sense tipus',
             ];
         }
@@ -316,7 +330,7 @@ final class Admin
         $cacheFile = APP_ROOT . "/data/catalog-$env.json";
         if (empty($_GET['refresh']) && is_file($cacheFile) && filemtime($cacheFile) > time() - self::CATALOG_TTL) {
             $cached = json_decode((string) file_get_contents($cacheFile), true);
-            if (isset($cached['contact_subtypes'])) { // ignora la memòria cau de versions anteriors
+            if (($cached['vision'] ?? null) === ContactService::visionName()) { // ignora memòria cau antiga o d'una altra visió
                 json_response($cached);
             }
         }
@@ -331,6 +345,7 @@ final class Admin
             usort($fields, static fn ($a, $b) => strcmp($a['label'], $b['label']));
             $catalog = [
                 'env' => $env,
+                'vision' => ContactService::visionName(),
                 'contact_subtypes' => self::subtypeOptions($c),
                 'origins' => $c->searchRead('uab.origin.contacto', [], ['id', 'name']),
                 'partner_tags' => $c->searchRead('res.partner.category', [], ['id', 'name'], 1000),

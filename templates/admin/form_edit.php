@@ -114,7 +114,7 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
         </p>
         <div class="grid">
             <label>Subtipus de contacte * <?= $odooSelect('contact_subtype_ids', 'contact_subtypes', $odoo['contact_subtype_ids'], true) ?>
-                <small>Obligatori a Odoo (agrupats per tipus; el tipus s'assigna automàticament). Ctrl/Cmd + clic per triar-ne diversos.</small>
+                <small>Obligatori a Odoo. Només es mostren subtipus de la visió <?= e(\App\ContactService::visionName()) ?>, perquè tots els contactes de l'eina la duguin (al costat de cada subtipus hi ha totes les seves visions). El tipus s'assigna automàticament. Ctrl/Cmd + clic per triar-ne diversos.</small>
             </label>
             <label>Etiquetes <?= $odooSelect('category_ids', 'partner_tags', $odoo['category_ids'], true) ?>
                 <small>Opcional.</small>
