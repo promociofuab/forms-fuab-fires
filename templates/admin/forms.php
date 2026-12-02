@@ -1,6 +1,9 @@
 <div class="page-head">
     <h1>Formularis</h1>
-    <a class="btn btn-primary" href="<?= e(path('/admin/forms/new')) ?>">+ Nou formulari</a>
+    <div class="head-actions">
+        <a class="btn" href="<?= e(path('/admin/forms/new')) ?>">+ Formulari solt</a>
+        <a class="btn btn-primary" href="<?= e(path('/admin/fires/new')) ?>">+ Nova fira</a>
+    </div>
 </div>
 
 <?php if (!$forms): ?>
@@ -25,7 +28,10 @@
         <tr>
             <td>
                 <a href="<?= e(path('/admin/forms/' . $f['id'])) ?>"><strong><?= e($f['title']) ?></strong></a>
-                <div class="muted small"><?= e(App\Areas::label($f['odoo']['area'] ?? null)) ?> · /f/<?= e($f['slug']) ?></div>
+                <div class="muted small">
+                    <?php if ($f['fair_name']): ?><a href="<?= e(path('/admin/fires/' . $f['fair_id'])) ?>"><?= e($f['fair_name']) ?></a> · <?php endif; ?>
+                    <?= e(App\Areas::label($f['odoo']['area'] ?? null)) ?> · /f/<?= e($f['slug']) ?>
+                </div>
             </td>
             <td><?= $f['is_active'] ? '<span class="badge badge-ok">Actiu</span>' : '<span class="badge">Inactiu</span>' ?></td>
             <td class="num"><a href="<?= e(path('/admin/submissions?form=' . $f['id'])) ?>"><?= (int) $f['total'] ?></a></td>

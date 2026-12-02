@@ -8,6 +8,7 @@ use App\Csrf;
 use App\Env;
 use App\FormSchema;
 use App\ContactService;
+use App\Repo\Fairs;
 use App\Repo\Forms;
 use App\Repo\Submissions;
 
@@ -15,6 +16,35 @@ use App\Repo\Submissions;
 final class PublicForm
 {
     private const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+    /** Pàgina d'una fira (/fira/{slug}): es tria el formulari i després s'omple. */
+    public function fair(string $slug): void
+    {
+        send_security_headers(Env::get('FORM_FRAME_ANCESTORS', '*'));
+        header('Cache-Control: no-store');
+
+        $fair = Fairs::findBySlug($slug);
+        $forms = $fair && $fair['is_active'] ? Forms::byFair($fair['id'], true) : [];
+        if ($forms === []) {
+            http_response_code(404);
+            render('public/unavailable', ['title' => 'Formulari no disponible'], 'public/layout');
+            return;
+        }
+        if (count($forms) === 1) { // amb un sol formulari no cal triar
+            redirect(path('/f/' . $forms[0]['slug']), 302);
+        }
+        render('public/fair', ['fair' => $fair, 'forms' => $forms, 'title' => $fair['name'], 'form' => ['slug' => 'fira-' . $fair['slug']]], 'public/layout');
+    }
+
+    /** Pàgina de la fira a la qual es pot tornar des d'un formulari (només si n'hi ha més d'un per triar). */
+    private function fairHome(array $form): ?string
+    {
+        if (empty($form['fair_id'])) {
+            return null;
+        }
+        $fair = Fairs::find($form['fair_id']);
+        return $fair && $fair['is_active'] && count(Forms::byFair($fair['id'], true)) > 1 ? path('/fira/' . $fair['slug']) : null;
+    }
 
     public function handle(string $slug): void
     {
@@ -34,7 +64,7 @@ final class PublicForm
         }
 
         if (isset($_GET['enviat'])) {
-            render('public/thanks', ['form' => $form, 'title' => $form['title']], 'public/layout');
+            render('public/thanks', ['form' => $form, 'title' => $form['title'], 'home' => $this->fairHome($form)], 'public/layout');
             return;
         }
 
@@ -64,7 +94,7 @@ final class PublicForm
         }
 
         $ipHash = hash_hmac('sha256', client_ip(), Env::require('APP_SECRET'));
-        if (Submissions::countRecent($form['id'], $ipHash, 600) >= Env::int('FORM_RATE_LIMIT', 5)) {
+        if (Submissions::countRecent($form['id'], $ipHash, 600) >= Env::int('FORM_RATE_LIMIT', 30)) {
             http_response_code(429);
             $this->show($form, $input, [], 'Has fet massa enviaments en poca estona. Espera uns minuts i torna-ho a provar.', $tracking);
             return;
@@ -102,6 +132,7 @@ final class PublicForm
             'generalError' => $generalError,
             'token' => Csrf::formToken($form['id']),
             'studies' => Areas::products($form['odoo']['area'] ?? null),
+            'home' => $this->fairHome($form),
             'tracking' => $tracking,
         ], 'public/layout');
     }

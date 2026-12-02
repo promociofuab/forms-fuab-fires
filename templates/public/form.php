@@ -2,6 +2,9 @@
 $val = static fn (string $name): mixed => $values[$name] ?? null;
 $id = static fn (string $name): string => 'f-' . $name;
 ?>
+<?php if ($home): ?>
+    <a class="back-link" href="<?= e($home) ?>">← Torna a l'inici</a>
+<?php endif; ?>
 <h1><?= e($form['title']) ?></h1>
 <?php if ($form['intro'] !== '' && $form['intro'] !== null): ?>
     <div class="intro"><?= nl2br(e($form['intro'])) ?></div>
@@ -31,6 +34,9 @@ $id = static fn (string $name): string => 'f-' . $name;
         $reqAttr = $req ? ' required' : '';
         $inputName = 'f[' . e($name) . ']';
 
+        if ($f['type'] === 'fair') { // valor fix del servidor: no viatja pel formulari
+            continue;
+        }
         if ($f['type'] === 'hidden'): ?>
             <input type="hidden" name="<?= $inputName ?>" value="<?= e($value ?? $f['default']) ?>">
             <?php continue; endif; ?>

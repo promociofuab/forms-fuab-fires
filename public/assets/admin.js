@@ -40,7 +40,8 @@
 
     function rowHtml(f, i) {
         var hasOptions = config.withOptions.indexOf(f.type) !== -1;
-        var isHidden = f.type === 'hidden';
+        var isFair = f.type === 'fair';
+        var isHidden = f.type === 'hidden' || isFair;
         var isCheck = f.type === 'checkbox' || f.type === 'consent';
         var isStudies = f.type === 'studies';
         var html = '' +
@@ -55,8 +56,10 @@
             '  <label class="span-2">Etiqueta <input type="text" data-k="label" value="' + esc(f.label) + '"></label>' +
             '  <label>Tipus <select data-k="type">' + typeOptions(f.type) + '</select></label>' +
             '  <label>Nom intern <input type="text" data-k="name" value="' + esc(f.name) + '" pattern="[a-z][a-z0-9_]*"></label>' +
-            (isStudies
-                ? '  <span class="muted small">Desa els estudis marcats als productes del contacte</span>'
+            (isStudies || isFair
+                ? '  <span class="muted small">' + (isFair
+                    ? 'El contacte rep l\'etiqueta «Fires / nom de la fira»'
+                    : 'Desa els estudis marcats als productes del contacte') + '</span>'
                 : '  <label>Camp d\'Odoo <input type="text" data-k="odoo_field" list="odoo-fields" value="' + esc(f.odoo_field) + '" placeholder="(només a notes)"></label>');
 
         if (!isHidden) {
@@ -74,7 +77,8 @@
             html += '  <label class="span-2">Text d\'exemple (placeholder) <input type="text" data-k="placeholder" value="' + esc(f.placeholder) + '"></label>';
         }
         if (isHidden || (!isCheck && !hasOptions && !isStudies)) {
-            html += '  <label class="span-2">' + (isHidden ? 'Valor fix (es pot sobreescriure des de la URL)' : 'Valor per defecte') +
+            html += '  <label class="span-2">' + (isFair ? 'Nom de la fira (fix: no es pot canviar des de la URL)'
+                : isHidden ? 'Valor fix (es pot sobreescriure des de la URL)' : 'Valor per defecte') +
                 ' <input type="text" data-k="default" value="' + esc(f['default']) + '"></label>';
         }
         if (f.type === 'consent') {

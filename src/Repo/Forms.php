@@ -7,16 +7,36 @@ use App\Db;
 
 final class Forms
 {
-    public static function all(): array
-    {
-        $rows = Db::pdo()->query(
-            "SELECT f.*,
+    private const SELECT_WITH_STATS = "SELECT f.*, fa.name AS fair_name, fa.slug AS fair_slug,
                 (SELECT COUNT(*) FROM submissions s WHERE s.form_id = f.id) AS total,
                 (SELECT COUNT(*) FROM submissions s WHERE s.form_id = f.id AND s.status <> 'sent') AS failed,
                 (SELECT MAX(created_at) FROM submissions s WHERE s.form_id = f.id) AS last_at
-             FROM forms f ORDER BY f.is_active DESC, f.updated_at DESC"
+             FROM forms f LEFT JOIN fairs fa ON fa.id = f.fair_id";
+
+    /** Adreça lliure a partir de $base (afegeix -2, -3… si ja existeix). */
+    public static function freeSlug(string $base): string
+    {
+        $slug = $base;
+        for ($i = 2; self::slugExists($slug); $i++) {
+            $slug = "$base-$i";
+        }
+        return $slug;
+    }
+
+    public static function all(): array
+    {
+        $rows = Db::pdo()->query(
+            self::SELECT_WITH_STATS . ' ORDER BY f.is_active DESC, f.updated_at DESC'
         )->fetchAll();
         return array_map([self::class, 'hydrate'], $rows);
+    }
+
+    /** Formularis d'una fira, en l'ordre en què es van crear. */
+    public static function byFair(int $fairId, bool $onlyActive = false): array
+    {
+        $st = Db::pdo()->prepare(self::SELECT_WITH_STATS . ' WHERE f.fair_id = ?' . ($onlyActive ? ' AND f.is_active = 1' : '') . ' ORDER BY f.id');
+        $st->execute([$fairId]);
+        return array_map([self::class, 'hydrate'], $st->fetchAll());
     }
 
     public static function find(int $id): ?array
@@ -58,6 +78,10 @@ final class Forms
             'updated_by' => $user,
             'updated_at' => now(),
         ];
+        // La fira només s'assigna en crear el formulari des d'una fira; l'editor no la canvia
+        if (array_key_exists('fair_id', $form)) {
+            $cols['fair_id'] = $form['fair_id'];
+        }
         $pdo = Db::pdo();
         if ($id === null) {
             $cols['created_by'] = $user;
@@ -86,6 +110,7 @@ final class Forms
     {
         $row['id'] = (int) $row['id'];
         $row['is_active'] = (bool) $row['is_active'];
+        $row['fair_id'] = isset($row['fair_id']) ? (int) $row['fair_id'] : null;
         $row['fields'] = json_decode((string) $row['fields_json'], true) ?: [];
         $row['odoo'] = json_decode((string) $row['odoo_json'], true) ?: [];
         unset($row['fields_json'], $row['odoo_json']);

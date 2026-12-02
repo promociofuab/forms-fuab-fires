@@ -107,6 +107,19 @@ final class Db
         self::addColumn($pdo, 'submissions', 'odoo_id', 'INTEGER');
         self::addColumn($pdo, 'submissions', 'odoo_action', $str);
 
+        // Fires: agrupen els formularis (un per àmbit) i tenen una pàgina pública per triar-ne un
+        $pdo->exec("CREATE TABLE IF NOT EXISTS fairs (
+            id $pk,
+            slug $str NOT NULL UNIQUE,
+            name $str NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_by $str,
+            updated_by $str,
+            created_at $dt,
+            updated_at $dt
+        )$suffix");
+        self::addColumn($pdo, 'forms', 'fair_id', $fk);
+
         foreach ([
             'idx_submissions_form' => 'submissions (form_id, created_at)',
             'idx_submissions_ip' => 'submissions (ip_hash, created_at)',

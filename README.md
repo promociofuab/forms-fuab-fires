@@ -49,7 +49,13 @@ connexió i permisos.
 
 ## Ús
 
-- **Formularis → Nou formulari**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **àmbit** i
+- **Fires → Nova fira**: nom de la fira i formularis que vol (Turisme, Seguretat, Cicles). Es crea un formulari per
+  àmbit a partir de les plantilles de `src/Templates.php` i l'etiqueta «Fires / <nom>» a Odoo (sota l'etiqueta pare
+  «Fires», que ha d'existir). La pàgina pública és `/fira/<slug>`: primer es tria el formulari i després s'omple; en acabar
+  torna sola a l'inici. Els formularis generats es poden retocar a l'editor com qualsevol altre.
+- **Camp «Fira»**: camp ocult de valor fix amb el nom de la fira; el contacte rep l'etiqueta «Fires / <nom>».
+  Es pot afegir també a un formulari solt.
+- **Formularis → Formulari solt**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **àmbit** i
   **subtipus** (obligatoris; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
 - **Àmbits**: l'àmbit determina les visions i el subtipus dels contactes (definits a `src/Areas.php`):
 

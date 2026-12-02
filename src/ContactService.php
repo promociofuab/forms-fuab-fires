@@ -14,6 +14,9 @@ final class ContactService
 {
     public const MODEL = 'res.partner';
 
+    /** Etiqueta pare (res.partner.category) de les etiquetes de fira. Ha d'existir a Odoo (PRE: ID 3, PRO: ID 7). */
+    public const FAIRS_TAG = 'Fires';
+
     /** @return array{ok: bool, odoo_id: ?int, action: ?string, error: ?string} */
     public static function send(int $submissionId): array
     {
@@ -59,6 +62,10 @@ final class ContactService
         $visionIds = self::visionIds($client, $area['visions']);
         $typeIds = self::typesOf($client, $subtypeIds);
         $cfg['product_ids'] = self::productIds($client, self::studiesOf($form, $data));
+        $fair = self::fairOf($form, $data);
+        if ($fair !== '') {
+            $cfg['category_ids'] = [...(array) ($cfg['category_ids'] ?? []), self::fairTagId($client, $fair)];
+        }
         $fields = array_values(array_unique(array_merge(
             ['id', 'contact_type', 'contact_subtype', 'category_id', 'product_ids', 'origin_contact'],
             array_keys($vals)
@@ -95,6 +102,33 @@ final class ContactService
             throw new OdooException('No existeix a Odoo la visió: ' . implode(', ', $missing) . '.');
         }
         return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /** Nom de la fira de l'enviament (camp de tipus «fair»), o '' si el formulari no en té. */
+    public static function fairOf(array $form, array $data): string
+    {
+        foreach ($form['fields'] as $f) {
+            if ($f['type'] === FormSchema::FAIR) {
+                return trim((string) ($data[$f['name']] ?? $f['default']));
+            }
+        }
+        return '';
+    }
+
+    /**
+     * ID de l'etiqueta de la fira, filla de «Fires»; si encara no existeix, la crea.
+     * Es busca pel nom perquè els IDs són diferents a PRE i PRO.
+     */
+    public static function fairTagId(OdooClient $client, string $name): int
+    {
+        $model = 'res.partner.category';
+        $parent = $client->searchRead($model, [['name', '=', self::FAIRS_TAG], ['parent_id', '=', false]], ['id'], 1, 'id asc');
+        if ($parent === []) {
+            throw new OdooException("No existeix a Odoo l'etiqueta pare «" . self::FAIRS_TAG . "» per a les etiquetes de fira.");
+        }
+        $parentId = (int) $parent[0]['id'];
+        $tag = $client->searchRead($model, [['name', '=', $name], ['parent_id', '=', $parentId]], ['id'], 1, 'id asc');
+        return $tag !== [] ? (int) $tag[0]['id'] : $client->create($model, ['name' => $name, 'parent_id' => $parentId]);
     }
 
     /** Codis Sigma dels estudis marcats a l'enviament (camps de tipus «studies»). */

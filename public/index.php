@@ -24,6 +24,8 @@ try {
 
     if (preg_match('#^/f/([a-z0-9-]+)$#', $path, $m)) {
         (new PublicForm())->handle($m[1]);
+    } elseif (preg_match('#^/fira/([a-z0-9-]+)$#', $path, $m)) {
+        (new PublicForm())->fair($m[1]);
     } elseif ($path === '/login') {
         Auth::login();
     } elseif ($path === '/logout') {

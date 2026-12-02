@@ -10,7 +10,9 @@ use App\Areas;
 use App\ContactMapper;
 use App\ContactService;
 use App\OdooClient;
+use App\Repo\Fairs;
 use App\Repo\Forms;
+use App\Templates;
 use App\Repo\Submissions;
 
 /** Panell de gestió (/admin), protegit per l'SSO de la UAB. */
@@ -37,6 +39,12 @@ final class Admin
 
         $routes = [
             ['GET', '#^/admin$#', 'forms'],
+            ['GET', '#^/admin/fires$#', 'fairs'],
+            ['GET', '#^/admin/fires/new$#', 'fairNew'],
+            ['POST', '#^/admin/fires/new$#', 'fairCreate'],
+            ['GET', '#^/admin/fires/(\d+)$#', 'fair'],
+            ['POST', '#^/admin/fires/(\d+)/forms$#', 'fairAddForms'],
+            ['POST', '#^/admin/fires/(\d+)/active$#', 'fairToggle'],
             ['GET', '#^/admin/forms/new$#', 'edit'],
             ['POST', '#^/admin/forms/new$#', 'save'],
             ['GET', '#^/admin/forms/(\d+)$#', 'edit'],
@@ -65,6 +73,96 @@ final class Admin
             'odooEnv' => OdooClient::envName(),
             'flash' => flash(),
         ], 'admin/layout');
+    }
+
+    // ---- Fires ------------------------------------------------------------
+
+    private function fairs(): void
+    {
+        $this->view('fairs', ['title' => 'Fires', 'fairs' => Fairs::all()]);
+    }
+
+    private function fairNew(array $values = [], array $errors = []): void
+    {
+        $this->view('fair_new', ['title' => 'Nova fira', 'values' => $values + ['name' => '', 'areas' => []], 'errors' => $errors]);
+    }
+
+    /** Crea la fira, un formulari per àmbit a partir de les plantilles i l'etiqueta «Fires / <nom>» a Odoo. */
+    private function fairCreate(): void
+    {
+        $name = trim(preg_replace('/\s+/u', ' ', (string) ($_POST['name'] ?? '')));
+        $areas = array_values(array_intersect(array_keys(Templates::CHOICES), array_map('strval', (array) ($_POST['areas'] ?? []))));
+        $slug = slugify($name);
+        $errors = [];
+        if ($name === '' || $slug === '') {
+            $errors[] = 'Escriu el nom de la fira.';
+        } elseif (mb_strlen($name) > 120) {
+            $errors[] = 'El nom de la fira és massa llarg (màxim 120 caràcters).';
+        } elseif (Fairs::slugExists($slug)) {
+            $errors[] = "Ja hi ha una fira amb aquest nom (adreça «{$slug}»).";
+        }
+        if ($areas === []) {
+            $errors[] = 'Tria com a mínim un formulari (Turisme, Seguretat o Cicles).';
+        }
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->fairNew(['name' => $name, 'areas' => $areas], $errors);
+            return;
+        }
+
+        $fairId = Fairs::create($name, $slug, $this->user['username']);
+        $fair = Fairs::find($fairId);
+        foreach ($areas as $area) {
+            Forms::save(Templates::build($area, $fair), null, $this->user['username']);
+        }
+        flash('ok', 'Fira creada amb ' . count($areas) . (count($areas) === 1 ? ' formulari.' : ' formularis.'));
+        $this->ensureFairTag($name);
+        redirect(path('/admin/fires/' . $fairId));
+    }
+
+    /** Crea ara l'etiqueta de la fira a Odoo; si falla, es tornarà a provar en el primer enviament. */
+    private function ensureFairTag(string $name): void
+    {
+        try {
+            $tagId = ContactService::fairTagId(OdooClient::fromEnv(), $name);
+            flash('ok', sprintf('Etiqueta «%s / %s» a punt a Odoo %s (ID %d).', ContactService::FAIRS_TAG, $name, strtoupper(OdooClient::envName()), $tagId));
+        } catch (\Throwable $e) {
+            flash('error', "No s'ha pogut crear l'etiqueta de la fira a Odoo (" . $e->getMessage() . "). Es tornarà a provar amb el primer enviament.");
+        }
+    }
+
+    private function fair(int $id): void
+    {
+        $fair = Fairs::find($id) ?? abort(404, 'Fira no trobada.');
+        $forms = Forms::byFair($id);
+        $this->view('fair', [
+            'title' => $fair['name'],
+            'fair' => $fair,
+            'forms' => $forms,
+            'missing' => array_diff_key(Templates::CHOICES, array_flip(array_map(static fn ($f) => (string) ($f['odoo']['area'] ?? ''), $forms))),
+        ]);
+    }
+
+    private function fairAddForms(int $id): void
+    {
+        $fair = Fairs::find($id) ?? abort(404, 'Fira no trobada.');
+        $existing = array_map(static fn ($f) => (string) ($f['odoo']['area'] ?? ''), Forms::byFair($id));
+        $areas = array_diff(array_intersect(array_keys(Templates::CHOICES), array_map('strval', (array) ($_POST['areas'] ?? []))), $existing);
+        foreach ($areas as $area) {
+            Forms::save(Templates::build($area, $fair), null, $this->user['username']);
+        }
+        $areas === []
+            ? flash('error', 'Tria quins formularis vols afegir.')
+            : flash('ok', count($areas) === 1 ? 'Formulari afegit a la fira.' : 'Formularis afegits a la fira.');
+        redirect(path('/admin/fires/' . $id));
+    }
+
+    private function fairToggle(int $id): void
+    {
+        $fair = Fairs::find($id) ?? abort(404, 'Fira no trobada.');
+        Fairs::setActive($id, !$fair['is_active'], $this->user['username']);
+        flash('ok', $fair['is_active'] ? 'Fira desactivada: la pàgina pública ja no es mostra.' : 'Fira activada.');
+        redirect(path('/admin/fires/' . $id));
     }
 
     // ---- Formularis -------------------------------------------------------
@@ -181,12 +279,7 @@ final class Admin
     private function duplicate(int $id): void
     {
         $form = Forms::find($id) ?? abort(404, 'Formulari no trobat.');
-        $base = $form['slug'] . '-copia';
-        $slug = $base;
-        for ($i = 2; Forms::slugExists($slug); $i++) {
-            $slug = "$base-$i";
-        }
-        $form['slug'] = $slug;
+        $form['slug'] = Forms::freeSlug($form['slug'] . '-copia');
         $form['title'] .= ' (còpia)';
         $form['is_active'] = false;
         $newId = Forms::save($form, null, $this->user['username']);
@@ -292,6 +385,8 @@ final class Admin
                     $info["can_$op"] = (bool) $client->executeKw(ContactService::MODEL, 'check_access_rights', [$op], ['raise_exception' => false]);
                 }
             }
+            $parent = $client->searchRead('res.partner.category', [['name', '=', ContactService::FAIRS_TAG], ['parent_id', '=', false]], ['id'], 1, 'id asc');
+            $info['fairs_tag'] = $parent[0]['id'] ?? null;
             // Estudis de cada àmbit: el codi Sigma ha d'existir com a producte a l'entorn actiu
             $info['products'] = [];
             foreach (array_keys(Areas::AREAS) as $key) {

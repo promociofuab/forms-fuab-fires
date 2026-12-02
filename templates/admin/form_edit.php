@@ -45,6 +45,13 @@ $odooSelect = static function (string $name, string $catalog, mixed $current, bo
     </div>
 <?php endif; ?>
 
+<?php if (!empty($form['fair_id']) && ($fair = \App\Repo\Fairs::find($form['fair_id']))): ?>
+    <div class="alert alert-info">
+        Formulari de la fira <a href="<?= e(path('/admin/fires/' . $fair['id'])) ?>"><strong><?= e($fair['name']) ?></strong></a>:
+        apareix a la pàgina pública <a href="<?= e(url('/fira/' . $fair['slug'])) ?>" target="_blank" rel="noopener">/fira/<?= e($fair['slug']) ?></a> mentre estigui actiu.
+    </div>
+<?php endif; ?>
+
 <?php if (!$isNew && ($form['odoo']['env'] ?? $odooEnv) !== $odooEnv): ?>
     <div class="alert alert-warn">
         Aquest formulari es va configurar contra Odoo <?= e(strtoupper($form['odoo']['env'])) ?> i ara l'entorn actiu és

@@ -19,6 +19,10 @@
             <dt><?= e($label) ?></dt>
             <dd><?= isset($info["can_$op"]) ? ($info["can_$op"] ? 'Sí' : '<strong>No</strong>: cal donar permisos sobre contactes a l\'usuari') : '—' ?></dd>
         <?php endforeach; ?>
+        <?php if (array_key_exists('fairs_tag', $info)): ?>
+            <dt>Etiqueta pare «<?= e(App\ContactService::FAIRS_TAG) ?>»</dt>
+            <dd><?= $info['fairs_tag'] ? 'ID ' . (int) $info['fairs_tag'] : '<strong>No trobada</strong>: cal crear-la a Odoo perquè les fires puguin etiquetar els contactes' ?></dd>
+        <?php endif; ?>
     </dl>
     <?php if (!empty($info['products'])): ?>
         <h2>Estudis d'interès per àmbit</h2>

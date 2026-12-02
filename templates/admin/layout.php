@@ -11,6 +11,7 @@
 <header class="topbar">
     <a class="brand" href="<?= e(path('/admin')) ?>">Formularis FUAB</a>
     <nav>
+        <a href="<?= e(path('/admin/fires')) ?>">Fires</a>
         <a href="<?= e(path('/admin')) ?>">Formularis</a>
         <a href="<?= e(path('/admin/submissions')) ?>">Enviaments</a>
         <a href="<?= e(path('/admin/odoo')) ?>">Odoo</a>

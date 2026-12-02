@@ -20,12 +20,19 @@ final class FormSchema
         'checkbox' => 'Casella sí/no',
         'consent' => 'Consentiment (RGPD)',
         'hidden' => 'Camp ocult',
+        'fair' => 'Fira (ocult, es desa com a etiqueta)',
     ];
 
     public const WITH_OPTIONS = ['select', 'radio', 'checkboxes'];
 
     /** Tipus amb les opcions fixades per l'àmbit: els estudis marcats s'afegeixen als productes del contacte. */
     public const STUDIES = 'studies';
+
+    /** Camp ocult amb el nom de la fira (valor fix): el contacte rep l'etiqueta «Fires / <nom>». */
+    public const FAIR = 'fair';
+
+    /** Tipus que només poden aparèixer un cop per formulari. */
+    private const UNIQUE_TYPES = [self::STUDIES => "d'estudis d'interès", self::FAIR => 'de fira'];
 
     /** Camps habituals de res.partner, per suggerir el mapatge si Odoo no respon. */
     public const COMMON_CONTACT_FIELDS = [
@@ -80,11 +87,17 @@ final class FormSchema
             }
             $names[$name] = true;
 
-            $odoo = $type === self::STUDIES ? '' : trim((string) ($f['odoo_field'] ?? ''));
-            if ($type === self::STUDIES && isset($types[self::STUDIES])) {
-                $errors[] = "Només hi pot haver un camp d'estudis d'interès (camp #$pos).";
+            $odoo = in_array($type, [self::STUDIES, self::FAIR], true) ? '' : trim((string) ($f['odoo_field'] ?? ''));
+            if (isset(self::UNIQUE_TYPES[$type], $types[$type])) {
+                $errors[] = 'Només hi pot haver un camp ' . self::UNIQUE_TYPES[$type] . " (camp #$pos).";
             }
             $types[$type] = true;
+            $default = trim((string) ($f['default'] ?? ''));
+            if ($type === self::FAIR && $default === '') {
+                $errors[] = "Indica el nom de la fira al camp «{$label}».";
+            } elseif ($type === self::FAIR && mb_strlen($default) > 120) {
+                $errors[] = "El nom de la fira del camp «{$label}» és massa llarg (màxim 120 caràcters).";
+            }
             if ($odoo !== '' && !preg_match('/^[a-z_][a-z0-9_]*$/', $odoo)) {
                 $errors[] = "El camp d'Odoo «{$odoo}» del camp #$pos no és vàlid.";
                 $odoo = '';
@@ -112,11 +125,11 @@ final class FormSchema
                 'name' => $name,
                 'label' => $label,
                 'type' => $type,
-                'required' => !empty($f['required']) || $type === 'consent',
+                'required' => $type !== self::FAIR && (!empty($f['required']) || $type === 'consent'),
                 'placeholder' => trim((string) ($f['placeholder'] ?? '')),
                 'help' => trim((string) ($f['help'] ?? '')),
                 'options' => $options,
-                'default' => trim((string) ($f['default'] ?? '')),
+                'default' => $default,
                 'url' => $url,
                 'width' => ($f['width'] ?? 'full') === 'half' ? 'half' : 'full',
                 'odoo_field' => $odoo,
@@ -164,6 +177,10 @@ final class FormSchema
                     if ($required && $value === []) {
                         $errors[$name] = 'Selecciona com a mínim un estudi.';
                     }
+                    break;
+
+                case self::FAIR: // valor fix: no es pot canviar des del formulari ni des de l'URL
+                    $value = $f['default'];
                     break;
 
                 case 'hidden':

@@ -12,6 +12,18 @@ els seus enviaments queden en error (es poden reintentar des del panell un cop c
 
 ### Afegit
 
+- **Fires**: es crea una fira amb el nom i els formularis que vol (Turisme, Seguretat i/o Cicles). Cada formulari
+  es genera a partir de la plantilla de l'àmbit: nom, cognoms, correu, telèfon, estudis d'interès (obligatori),
+  fira i consentiment, amb origen del contacte «Eventos» i subtipus de grau (Turisme i Seguretat) o de CFGS.
+  Després es poden retocar a l'editor i afegir a la fira els formularis que falten.
+- **Pàgina pública de la fira** (`/fira/<slug>`): primer es tria el formulari i després s'omple. El formulari té un
+  enllaç per tornar a l'inici i, després d'enviar, hi torna sol al cap de 15 segons (punt d'informació a la fira).
+  Si la fira només té un formulari actiu, la pàgina hi porta directament. Una fira desactivada deixa de ser visible.
+- **Camp «Fira»**: camp ocult amb el nom de la fira, de valor fix (no es pot canviar des del formulari ni des de l'URL).
+  El contacte rep l'etiqueta «Fires / <nom de la fira>», que es crea sota l'etiqueta pare «Fires» si encara no existeix.
+  Es busca pel nom, perquè els IDs són diferents a PRE i PRO. L'etiqueta es crea en crear la fira i, si Odoo no
+  respon, en el primer enviament.
+- La pàgina de diagnòstic d'Odoo comprova que existeix l'etiqueta pare «Fires».
 - **Àmbit del formulari** (obligatori): Turisme, Seguretat o CFGS. Es tria a l'editor i es mostra al llistat.
 - **Camp «Estudis d'interès»**: un tipus de camp nou que mostra, com a caselles, els estudis de l'àmbit del formulari.
   Els estudis marcats s'afegeixen als productes relacionats del contacte (`product_ids`), sense treure'n cap.
@@ -25,6 +37,10 @@ els seus enviaments queden en error (es poden reintentar des del panell un cop c
 
 ### Canviat
 
+- El límit d'enviaments per IP i formulari (`FORM_RATE_LIMIT`) passa de 5 a 30 cada 10 minuts per defecte: en una
+  fira, tots els enviaments d'una tauleta o de la wifi del recinte surten de la mateixa IP.
+- El llistat de formularis mostra la fira de cada formulari, i el botó principal crea una fira; els formularis
+  sense fira es poden seguir creant com a «Formulari solt».
 - Les visions i els subtipus del contacte depenen de l'àmbit:
   - **Turisme i Seguretat**: visions FUAB + PROMOCIÓ, tipus «Futuro estudiante» i subtipus a triar entre
     «Futurs estudiants grau» (37) i «Futurs estudiants MU» (39).
