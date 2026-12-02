@@ -45,6 +45,13 @@ function json_response(mixed $data, int $code = 200): never
     exit;
 }
 
+/** Versió de l'aplicació (fitxer VERSION, versionat semàntic). */
+function app_version(): string
+{
+    static $version = null;
+    return $version ??= trim((string) @file_get_contents(APP_ROOT . '/VERSION')) ?: 'dev';
+}
+
 function now(): string
 {
     return date('Y-m-d H:i:s');

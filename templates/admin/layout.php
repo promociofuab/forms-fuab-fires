@@ -25,6 +25,7 @@
     <?php endforeach; ?>
     <?= $content ?>
 </main>
+<footer class="app-footer">Formularis FUAB · v<?= e(app_version()) ?></footer>
 <script src="<?= e(path('/assets/admin.js')) ?>"></script>
 </body>
 </html>

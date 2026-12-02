@@ -82,3 +82,19 @@ root /ruta/al/projecte/public;
 location / { try_files $uri /index.php$is_args$args; }
 location ~ \.php$ { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; fastcgi_pass php-fpm; }
 ```
+
+## Versions i registre de canvis
+
+El projecte segueix el [Versionat Semàntic](https://semver.org/lang/ca/) (`MAJOR.MENOR.PEDAÇ`).
+La versió actual és al fitxer `VERSION` i es mostra al peu del panell. Els canvis es documenten a [CHANGELOG.md](CHANGELOG.md).
+
+- **PEDAÇ** (0.1.**1**): correccions d'errors que no canvien el funcionament.
+- **MENOR** (0.**2**.0): funcionalitats noves compatibles amb l'existent.
+- **MAJOR** (**1**.0.0): canvis incompatibles (configuració, base de dades, URL públiques…).
+  Mentre siguem a 0.x, els canvis incompatibles poden anar en una versió MENOR.
+
+Per publicar una versió:
+
+1. Mou les entrades de *[Sense publicar]* a una secció nova amb el número i la data al `CHANGELOG.md`.
+2. Actualitza el fitxer `VERSION`.
+3. Fes el commit i l'etiqueta: `git tag -a vX.Y.Z -m "Versió X.Y.Z"` i `git push --follow-tags`.
