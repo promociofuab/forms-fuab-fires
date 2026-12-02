@@ -1,6 +1,6 @@
 # Formularis FUAB → Odoo CRM
 
-Aplicació PHP per crear formularis públics que entren leads (`crm.lead`) a Odoo 17/18.
+Aplicació PHP per crear formularis públics que entren leads (`crm.lead`) a Odoo (Mercuri: Odoo 15; compatible fins a 18).
 El panell de gestió està protegit amb l'SSO de la UAB (CAS); els formularis són públics i es poden incrustar en qualsevol web.
 
 ## Requisits

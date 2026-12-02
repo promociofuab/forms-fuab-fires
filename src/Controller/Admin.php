@@ -257,7 +257,7 @@ final class Admin
             $info['version'] = $client->version()['server_version'] ?? '?';
             $info['uid'] = $client->uid();
             $info['ok'] = true;
-            try { // Odoo 18 prefereix has_access(); Odoo 17 només té check_access_rights()
+            try { // Odoo 18 prefereix has_access(); fins a Odoo 17 només hi ha check_access_rights()
                 $info['can_create'] = (bool) $client->executeKw('crm.lead', 'has_access', ['create']);
             } catch (\Throwable) {
                 $info['can_create'] = (bool) $client->executeKw('crm.lead', 'check_access_rights', ['create'], ['raise_exception' => false]);

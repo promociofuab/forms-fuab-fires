@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App;
 
-/** Client JSON-RPC per a Odoo 17/18 (autenticació amb usuari + clau API). */
+/** Client JSON-RPC per a Odoo 15–18 (autenticació amb usuari + clau API). */
 final class OdooClient
 {
     private ?int $uid = null;
