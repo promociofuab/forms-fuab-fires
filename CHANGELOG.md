@@ -7,6 +7,11 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+## [1.1.0-beta] - 2026-12-04
+
+Les fires funcionen sense connexió: les respostes es desen a la tauleta o a l'ordinador i s'envien quan torna la
+xarxa. El detall de cada fira mostra també els seus enviaments.
+
 ### Afegit
 
 - **Fires sense connexió**: els formularis d'una fira es poden omplir encara que la tauleta o l'ordinador no tinguin
@@ -159,7 +164,8 @@ Primera versió funcional, verificada amb proves de punta a punta contra Odoo PR
 - Pàgina de diagnòstic de la connexió amb Odoo (versió, usuari i permisos).
 - Emmagatzematge en SQLite per defecte, amb suport opcional per a MySQL.
 
-[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.1-beta...HEAD
+[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.1.0-beta...HEAD
+[1.1.0-beta]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.1-beta...v1.1.0-beta
 [1.0.1-beta]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.0-beta...v1.0.1-beta
 [1.0.0-beta]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.2.0...v1.0.0-beta
 [0.2.0]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.1.0...v0.2.0
