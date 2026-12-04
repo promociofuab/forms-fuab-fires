@@ -15,6 +15,11 @@ $accent = $form['accent_color'] ?? '';
 <main class="form-wrap">
     <?= $content ?>
 </main>
+<?php /* Funcionament sense connexió i validació: vegeu public/assets/form.js i public/sw.js */ ?>
+<div class="offline-bar" id="offline-bar" hidden></div>
+<script src="<?= e(path('/assets/form.js')) ?>" data-sw="<?= e(path('/sw.js')) ?>"
+        data-precache="<?= e(json_encode(array_values($precache ?? []), JSON_UNESCAPED_SLASHES)) ?>"
+        data-ready="<?= !empty($offlineReady) ? '1' : '0' ?>" defer></script>
 <script>
 (function () {
     // Comunica l'alçada a la pàgina que incrusta el formulari (iframe)

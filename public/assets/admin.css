@@ -62,6 +62,7 @@ form.inline { display: inline; }
 .badge-ok, .badge-sent { background: #d1fadf; color: var(--ok); }
 .badge-error { background: #fee4e2; color: var(--error); }
 .badge-pending { background: #fef0c7; color: var(--warn); }
+.badge-invalid { background: #fee4e2; color: var(--error); }
 
 .filters { display: flex; gap: 10px; margin-bottom: 16px; }
 .filters select { width: auto; }

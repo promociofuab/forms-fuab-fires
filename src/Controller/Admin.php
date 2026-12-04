@@ -135,11 +135,17 @@ final class Admin
     {
         $fair = Fairs::find($id) ?? abort(404, 'Fira no trobada.');
         $forms = Forms::byFair($id);
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $submissions = Submissions::search(null, null, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $id);
         $this->view('fair', [
             'title' => $fair['name'],
             'fair' => $fair,
             'forms' => $forms,
             'missing' => array_diff_key(Templates::CHOICES, array_flip(array_map(static fn ($f) => (string) ($f['odoo']['area'] ?? ''), $forms))),
+            'submissions' => $submissions['rows'],
+            'total' => $submissions['total'],
+            'page' => $page,
+            'pages' => max(1, (int) ceil($submissions['total'] / self::PER_PAGE)),
         ]);
     }
 

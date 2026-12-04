@@ -120,6 +120,9 @@ final class Db
         )$suffix");
         self::addColumn($pdo, 'forms', 'fair_id', $fk);
 
+        // v1.1: identificador generat al navegador, per no duplicar els enviaments fets sense connexió
+        self::addColumn($pdo, 'submissions', 'client_uid', $str);
+
         foreach ([
             'idx_submissions_form' => 'submissions (form_id, created_at)',
             'idx_submissions_ip' => 'submissions (ip_hash, created_at)',
@@ -132,6 +135,13 @@ final class Db
             } catch (\PDOException) {
                 // MySQL: l'índex ja existeix
             }
+        }
+        try {
+            $pdo->exec(self::isSqlite($pdo)
+                ? 'CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_client_uid ON submissions (client_uid)'
+                : 'CREATE UNIQUE INDEX idx_submissions_client_uid ON submissions (client_uid)');
+        } catch (\PDOException) {
+            // MySQL: l'índex ja existeix
         }
     }
 }

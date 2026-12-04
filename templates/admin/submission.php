@@ -47,6 +47,9 @@ foreach ($form['fields'] ?? [] as $f) {
     <h2>Context</h2>
     <dl class="data-list">
         <dt>Data</dt><dd><?= e($s['created_at']) ?></dd>
+        <?php if (!empty($s['meta']['offline'])): ?>
+            <dt>Omplert</dt><dd><?= e($s['meta']['captured_at'] ?? '') ?: '—' ?> <span class="muted small">· sense connexió, enviat quan la tauleta en va tenir</span></dd>
+        <?php endif; ?>
         <dt>Pàgina d'origen</dt><dd><?= e($s['meta']['referer'] ?? '') ?: '—' ?></dd>
         <?php foreach ($s['meta']['utm'] ?? [] as $k => $v): ?>
             <dt><?= e($k) ?></dt><dd><?= e($v) ?></dd>

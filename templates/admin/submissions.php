@@ -5,19 +5,6 @@ $query = static fn (array $over): string => path('/admin/submissions') . '?' . h
     $over + ['form' => $formId, 'status' => $status],
     static fn ($v) => $v !== null && $v !== ''
 ));
-/** Resum curt de l'enviament: nom i correu si en té. */
-$summary = static function (array $row): string {
-    $parts = [];
-    foreach ($row['data'] as $value) {
-        if (is_string($value) && $value !== '' && mb_strlen($value) < 80) {
-            $parts[] = $value;
-        }
-        if (count($parts) >= 3) {
-            break;
-        }
-    }
-    return implode(' · ', $parts);
-};
 ?>
 <div class="page-head">
     <h1>Enviaments <span class="muted">(<?= (int) $total ?>)</span></h1>
@@ -49,9 +36,9 @@ $summary = static function (array $row): string {
     <?php foreach ($rows as $r): ?>
         <tr>
             <td><a href="<?= e(path('/admin/submissions/' . $r['id'])) ?>"><?= $r['id'] ?></a></td>
-            <td class="nowrap"><?= e($r['created_at']) ?></td>
+            <td class="nowrap"><?= e($r['created_at']) ?><?= !empty($r['meta']['offline']) ? '<div class="muted small">sense connexió</div>' : '' ?></td>
             <td><?= e($r['form_title']) ?></td>
-            <td><a href="<?= e(path('/admin/submissions/' . $r['id'])) ?>"><?= e($summary($r)) ?></a></td>
+            <td><a href="<?= e(path('/admin/submissions/' . $r['id'])) ?>"><?= e(Submissions::summary($r)) ?></a></td>
             <td><span class="badge badge-<?= e($r['status']) ?>"><?= e(Submissions::STATUSES[$r['status']] ?? $r['status']) ?></span></td>
             <td class="nowrap"><?= ($label = Submissions::odooLabel($r)) ? e(strtoupper((string) $r['odoo_env']) . ' · ' . $label) : '—' ?></td>
         </tr>

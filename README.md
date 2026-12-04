@@ -84,6 +84,14 @@ connexió i permisos.
   Si no existeix, es crea.
 - **Incrustació**: el panell genera el codi `<iframe>` amb alçada automàtica. Accepta valors per a camps ocults (`?nom_camp=valor`);
   els paràmetres `utm_*` es registren a l'historial d'enviaments.
+- **Sense connexió**: a la fira, els formularis funcionen encara que la tauleta o l'ordinador perdin la connexió
+  (Chrome o Edge recomanats; a l'iPad també, però sense enviament en segon pla). Cal **obrir la pàgina de la fira amb
+  connexió abans de començar**, al mateix dispositiu i navegador i sense incrustar-la: quan acaba de desar la fira i
+  els seus formularis, mostra «Preparat per funcionar sense connexió». Les respostes fetes sense xarxa es desen al
+  dispositiu i s'envien soles quan torna la connexió; una barra indica quantes en queden i té un botó «Envia ara».
+  No s'han d'esborrar les dades del navegador ni tancar la sessió del dispositiu amb respostes pendents.
+  A l'iPad, convé afegir la pàgina a la pantalla d'inici: Safari esborra les dades de les webs que no es fan servir
+  durant uns dies. Ho fan `public/sw.js` (service worker) i `public/assets/form.js`.
 - **Enviaments**: cada resposta es desa localment *abans* d'enviar-la a Odoo. Si Odoo falla, queda en estat *Error* i es pot reintentar
   des del panell o automàticament:
 
@@ -96,6 +104,9 @@ connexió i permisos.
 - Panell: sessió CAS, cookies `Secure`/`HttpOnly`/`SameSite=Lax`, CSRF a tots els POST, `frame-ancestors 'none'`.
 - Formularis públics: testimoni signat amb HMAC (caduca a 48 h i rebutja enviaments en menys de 3 s), camp trampa antibots,
   límit d'enviaments per IP (`FORM_RATE_LIMIT`), IP desada només com a hash.
+- Respostes fetes sense connexió (capçalera `X-Offline-Sync`): el testimoni val 30 dies i el límit és
+  `FORM_SYNC_RATE_LIMIT`. Fins que no s'envien, les dades personals queden al navegador del dispositiu (IndexedDB),
+  i s'esborren quan el servidor confirma que les ha rebudes.
 - `FORM_FRAME_ANCESTORS` limita quins dominis poden incrustar els formularis (p. ex. `https://*.uab.cat`).
 - La clau API d'Odoo només viu al `.env` del servidor i mai s'envia al navegador.
 

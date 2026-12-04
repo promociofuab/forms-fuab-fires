@@ -7,6 +7,30 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+### Afegit
+
+- **Fires sense connexió**: els formularis d'una fira es poden omplir encara que la tauleta o l'ordinador no tinguin
+  xarxa. Les respostes es desen al dispositiu i s'envien soles quan torna la connexió: en segon pla a Chrome i Edge
+  (Android i Windows), o en obrir la pàgina, cada minut o amb el botó «Envia ara» (iPad). Cal obrir la pàgina de
+  la fira amb connexió abans de començar: en acabar de desar-la, mostra «Preparat per funcionar sense connexió».
+  Una barra indica quantes respostes queden pendents d'enviar.
+- **Validació al navegador**: els formularis públics comproven els camps abans d'enviar-los, amb les mateixes regles
+  que el servidor.
+- **Estat «Dades no vàlides»** als enviaments: una resposta feta sense connexió que no passa la validació del
+  servidor quan arriba es desa igualment, perquè no es perdi, però no s'envia a Odoo ni es reintenta sola.
+- **Hora real de l'enviament**: el detall d'un enviament fet sense connexió mostra quan es va omplir.
+- **Enviaments de la fira**: la pàgina de detall d'una fira mostra, sota els formularis, la llista paginada dels
+  enviaments de tots els seus formularis, amb el formulari, les dades principals, l'estat i el contacte d'Odoo.
+  Els llistats d'enviaments indiquen quins es van fer sense connexió.
+
+### Canviat
+
+- Cada enviament porta un identificador generat al navegador: si arriba dues vegades (per exemple, perquè la
+  connexió cau abans de la resposta), només es desa una vegada.
+- Les respostes fetes sense connexió s'accepten fins a 30 dies després de carregar el formulari, encara que el
+  formulari ja s'hagi desactivat, amb un límit d'enviaments propi (`FORM_SYNC_RATE_LIMIT`, per defecte 1000 cada
+  10 minuts per IP i formulari).
+
 ### Corregit
 
 - **Script de desplegament**: el `git reset` fallava perquè l'usuari de desplegament no podia llegir `data/`. Ara

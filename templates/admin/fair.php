@@ -2,6 +2,7 @@
 use App\Areas;
 use App\ContactService;
 use App\Csrf;
+use App\Repo\Submissions;
 
 $publicUrl = url('/fira/' . $fair['slug']);
 ?>
@@ -59,5 +60,36 @@ $publicUrl = url('/fira/' . $fair['slug']);
             <?php endforeach; ?>
             <button type="submit" class="btn btn-sm">Afegeix</button>
         </form>
+    <?php endif; ?>
+</section>
+
+<section class="card" id="enviaments">
+    <h2>Enviaments <span class="muted">(<?= (int) $total ?>)</span></h2>
+    <?php if (!$submissions): ?>
+        <p class="muted">Encara no hi ha cap enviament als formularis d'aquesta fira.</p>
+    <?php else: ?>
+        <table class="table">
+            <thead><tr><th>#</th><th>Data</th><th>Formulari</th><th>Dades</th><th>Estat</th><th>Odoo</th></tr></thead>
+            <tbody>
+            <?php foreach ($submissions as $r): ?>
+                <tr>
+                    <td><a href="<?= e(path('/admin/submissions/' . $r['id'])) ?>"><?= $r['id'] ?></a></td>
+                    <td class="nowrap"><?= e($r['created_at']) ?><?= !empty($r['meta']['offline']) ? '<div class="muted small">sense connexió</div>' : '' ?></td>
+                    <td><?= e($r['form_title']) ?></td>
+                    <td><a href="<?= e(path('/admin/submissions/' . $r['id'])) ?>"><?= e(Submissions::summary($r)) ?></a></td>
+                    <td><span class="badge badge-<?= e($r['status']) ?>"><?= e(Submissions::STATUSES[$r['status']] ?? $r['status']) ?></span></td>
+                    <td class="nowrap"><?= ($label = Submissions::odooLabel($r)) ? e(strtoupper((string) $r['odoo_env']) . ' · ' . $label) : '—' ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <?php if ($pages > 1):
+            $pageUrl = static fn (int $p): string => path('/admin/fires/' . $fair['id']) . '?page=' . $p . '#enviaments'; ?>
+            <nav class="pager">
+                <?php if ($page > 1): ?><a href="<?= e($pageUrl($page - 1)) ?>">← Anteriors</a><?php endif; ?>
+                <span>Pàgina <?= $page ?> de <?= $pages ?></span>
+                <?php if ($page < $pages): ?><a href="<?= e($pageUrl($page + 1)) ?>">Següents →</a><?php endif; ?>
+            </nav>
+        <?php endif; ?>
     <?php endif; ?>
 </section>

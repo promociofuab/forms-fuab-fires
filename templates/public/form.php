@@ -17,6 +17,9 @@ $id = static fn (string $name): string => 'f-' . $name;
 <form method="post" action="<?= e(path('/f/' . $form['slug'])) ?>" novalidate>
     <input type="hidden" name="_t" value="<?= e($token) ?>">
     <input type="hidden" name="_ref" value="<?= e($tracking['referer'] ?? '') ?>">
+    <?php /* Els omple form.js: identificador contra duplicats i hora en què s'omple (per als enviaments sense connexió) */ ?>
+    <input type="hidden" name="_uid" value="">
+    <input type="hidden" name="_at" value="">
     <?php foreach ($tracking['utm'] ?? [] as $k => $v): ?>
         <input type="hidden" name="_utm[<?= e($k) ?>]" value="<?= e($v) ?>">
     <?php endforeach; ?>
@@ -41,7 +44,8 @@ $id = static fn (string $name): string => 'f-' . $name;
             <input type="hidden" name="<?= $inputName ?>" value="<?= e($value ?? $f['default']) ?>">
             <?php continue; endif; ?>
 
-        <div class="field field-<?= e($f['type']) ?> w-<?= e($f['width'] ?? 'full') ?><?= $error ? ' has-error' : '' ?>">
+        <div class="field field-<?= e($f['type']) ?> w-<?= e($f['width'] ?? 'full') ?><?= $error ? ' has-error' : '' ?>"
+             data-name="<?= e($name) ?>" data-type="<?= e($f['type']) ?>" data-required="<?= $req ? '1' : '0' ?>">
         <?php switch ($f['type']):
             case 'checkbox':
             case 'consent': ?>
@@ -114,8 +118,3 @@ $id = static fn (string $name): string => 'f-' . $name;
     <p class="req-note"><span class="req">*</span> Camps obligatoris</p>
     <button type="submit" class="submit"><?= e($form['submit_label'] ?: 'Envia') ?></button>
 </form>
-<script>
-document.querySelector('form').addEventListener('submit', function () {
-    var b = this.querySelector('.submit'); b.disabled = true; b.textContent = 'Enviant…';
-});
-</script>

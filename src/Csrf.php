@@ -12,6 +12,9 @@ final class Csrf
     private const FORM_MIN_SECONDS = 3;
     private const FORM_MAX_SECONDS = 172800; // 48 h
 
+    /** Els enviaments fets sense connexió poden arribar dies després que es carregués el formulari. */
+    public const SYNC_MAX_SECONDS = 2592000; // 30 dies
+
     public static function token(): string
     {
         Auth::startSession();
@@ -38,14 +41,14 @@ final class Csrf
     }
 
     /** Valida el testimoni d'un formulari públic: signatura, caducitat i temps mínim (antibots). */
-    public static function checkFormToken(int $formId, mixed $token): bool
+    public static function checkFormToken(int $formId, mixed $token, int $maxAge = self::FORM_MAX_SECONDS): bool
     {
         if (!is_string($token) || !preg_match('/^(\d+)\.([a-f0-9]{64})$/', $token, $m)) {
             return false;
         }
         $ts = (int) $m[1];
         $age = time() - $ts;
-        if ($age < self::FORM_MIN_SECONDS || $age > self::FORM_MAX_SECONDS) {
+        if ($age < self::FORM_MIN_SECONDS || $age > $maxAge) {
             return false;
         }
         return hash_equals(self::sign("form:$formId:$ts"), $m[2]);

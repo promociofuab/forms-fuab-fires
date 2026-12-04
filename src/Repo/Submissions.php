@@ -7,24 +7,41 @@ use App\Db;
 
 final class Submissions
 {
-    public const STATUSES = ['pending' => 'Pendent', 'sent' => 'A Odoo', 'error' => 'Error'];
+    /** 'invalid': enviament fet sense connexió que no ha passat la validació en arribar; no es reintenta sol. */
+    public const STATUSES = ['pending' => 'Pendent', 'sent' => 'A Odoo', 'error' => 'Error', 'invalid' => 'Dades no vàlides'];
 
-    public static function create(int $formId, array $data, array $meta, string $ipHash): int
+    public static function create(int $formId, array $data, array $meta, string $ipHash, ?string $clientUid = null): int
     {
         $pdo = Db::pdo();
         $pdo->prepare(
-            'INSERT INTO submissions (form_id, data_json, meta_json, ip_hash, status, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO submissions (form_id, data_json, meta_json, ip_hash, status, client_uid, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $formId,
             json_encode($data, JSON_UNESCAPED_UNICODE),
             json_encode($meta, JSON_UNESCAPED_UNICODE),
             $ipHash,
             'pending',
+            $clientUid,
             now(),
             now(),
         ]);
         return (int) $pdo->lastInsertId();
+    }
+
+    /** Enviament amb l'identificador generat al navegador, si ja s'ha rebut. */
+    public static function idByClientUid(string $clientUid): ?int
+    {
+        $st = Db::pdo()->prepare('SELECT id FROM submissions WHERE client_uid = ?');
+        $st->execute([$clientUid]);
+        $id = $st->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    public static function markInvalid(int $id, string $error): void
+    {
+        Db::pdo()->prepare("UPDATE submissions SET status = 'invalid', error = ?, updated_at = ? WHERE id = ?")
+            ->execute([mb_substr($error, 0, 2000), now(), $id]);
     }
 
     public static function find(int $id): ?array
@@ -39,10 +56,14 @@ final class Submissions
     }
 
     /** @return array{rows: list<array>, total: int} */
-    public static function search(?int $formId, ?string $status, int $limit, int $offset): array
+    public static function search(?int $formId, ?string $status, int $limit, int $offset, ?int $fairId = null): array
     {
         $where = [];
         $params = [];
+        if ($fairId) {
+            $where[] = 'f.fair_id = ?';
+            $params[] = $fairId;
+        }
         if ($formId) {
             $where[] = 's.form_id = ?';
             $params[] = $formId;
@@ -54,7 +75,7 @@ final class Submissions
         $sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
         $pdo = Db::pdo();
 
-        $st = $pdo->prepare("SELECT COUNT(*) FROM submissions s $sqlWhere");
+        $st = $pdo->prepare("SELECT COUNT(*) FROM submissions s JOIN forms f ON f.id = s.form_id $sqlWhere");
         $st->execute($params);
         $total = (int) $st->fetchColumn();
 
@@ -67,11 +88,11 @@ final class Submissions
         return ['rows' => array_map([self::class, 'hydrate'], $st->fetchAll()), 'total' => $total];
     }
 
-    /** Enviaments pendents o amb error, per reintentar-los. */
+    /** Enviaments pendents o amb error, per reintentar-los (els de dades no vàlides, no: cal revisar-los). */
     public static function retryable(int $maxAttempts): array
     {
         $st = Db::pdo()->prepare(
-            "SELECT id FROM submissions WHERE status <> 'sent' AND attempts < ? ORDER BY id"
+            "SELECT id FROM submissions WHERE status IN ('pending', 'error') AND attempts < ? ORDER BY id"
         );
         $st->execute([$maxAttempts]);
         return array_map('intval', $st->fetchAll(\PDO::FETCH_COLUMN));
@@ -91,6 +112,21 @@ final class Submissions
             "UPDATE submissions SET status = 'sent', odoo_env = ?, odoo_model = ?, odoo_id = ?, odoo_action = ?,
              error = NULL, attempts = attempts + 1, updated_at = ? WHERE id = ?"
         )->execute([$env, $model, $odooId, $action, now(), $id]);
+    }
+
+    /** Resum curt de l'enviament per als llistats: els primers valors de text (nom, cognoms, correu…). */
+    public static function summary(array $row): string
+    {
+        $parts = [];
+        foreach ($row['data'] as $value) {
+            if (is_string($value) && $value !== '' && mb_strlen($value) < 80) {
+                $parts[] = $value;
+            }
+            if (count($parts) >= 3) {
+                break;
+            }
+        }
+        return implode(' · ', $parts);
     }
 
     /** Text curt del registre d'Odoo associat, p. ex. "Contacte #123 (creat)". */
