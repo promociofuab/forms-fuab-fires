@@ -12,6 +12,7 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 - **Desplegament a producció** (`deploy/`): configuració d'nginx de fires.fuab.cc, script d'actualització des de la
   branca `production` (comprova la sintaxi PHP abans de posar en marxa la versió nova), cron de reintents a Odoo i
   rotació del seu registre. Documentat a `deploy/README.md`.
+- **HTTPS a fires.fuab.cc**: certificat de Let's Encrypt amb renovació automàtica i redirecció des d'HTTP.
 
 ## [1.0.0-beta] - 2026-12-04
 

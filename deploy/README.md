@@ -32,9 +32,14 @@ Diferències respecte al `.env` de desenvolupament:
 - `ADMIN_USERS` amb els identificadors de l'SSO dels administradors.
 - Sense `AUTH_DEV_USER` (de tota manera, s'ignora fora de `php -S`) ni dades d'accés al servidor.
 
+## HTTPS
+
+Certificat de Let's Encrypt emès el 2026-12-04 amb `certbot --nginx -d fires.fuab.cc --redirect` (DNS
+`fires.fuab.cc` → `204.168.239.100`). Certbot ha afegit al fitxer d'nginx del servidor el bloc `listen 443` i la
+redirecció 301 des d'HTTP; el `deploy/nginx/fires.fuab.cc.conf` del repositori és només la base HTTP. La renovació és
+automàtica (`certbot.timer`); es pot comprovar amb `certbot renew --cert-name fires.fuab.cc --dry-run`.
+
 ## Pendents de la primera instal·lació
 
-- **DNS**: crear `fires.fuab.cc` → `204.168.239.100`. Després, el certificat HTTPS:
-  `certbot --nginx -d fires.fuab.cc` (hi afegeix el bloc HTTPS i la redirecció des d'HTTP).
-- **SSO**: que la UAB autoritzi el servei `https://fires.fuab.cc/login` al CAS i omplir `ADMIN_USERS`.
+- **SSO**: que la UAB autoritzi el servei `https://fires.fuab.cc/login` al CAS (`ADMIN_USERS=1134509` ja configurat).
   Fins llavors el panell no és accessible i no es poden crear fires a producció.
