@@ -7,6 +7,10 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+## [1.0.1-beta] - 2026-12-04
+
+Publicació a producció a https://fires.fuab.cc. No hi ha canvis en el funcionament de l'aplicació.
+
 ### Afegit
 
 - **Desplegament a producció** (`deploy/`): configuració d'nginx de fires.fuab.cc, script d'actualització des de la
@@ -126,7 +130,8 @@ Primera versió funcional, verificada amb proves de punta a punta contra Odoo PR
 - Pàgina de diagnòstic de la connexió amb Odoo (versió, usuari i permisos).
 - Emmagatzematge en SQLite per defecte, amb suport opcional per a MySQL.
 
-[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.0-beta...HEAD
+[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.1-beta...HEAD
+[1.0.1-beta]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.0-beta...v1.0.1-beta
 [1.0.0-beta]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.2.0...v1.0.0-beta
 [0.2.0]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/promociofuab/forms-fuab-fires/releases/tag/v0.1.0
