@@ -318,6 +318,7 @@ final class Admin
                 $field('telefon', 'Telèfon', 'tel', false, 'phone', 'half'),
                 $field('estudis', "Quins estudis t'interessen?", 'studies', false, ''),
                 ['default' => 'ca_ES'] + $field('idioma', 'En quina llengua vols rebre la informació?', 'lang', true, ''),
+                $field('comunicacions', Templates::COMMUNICATIONS_LABEL, 'consent', true, 'authorization'),
                 $field('consentiment', "Accepto la política de privacitat", 'consent', true, ''),
             ],
             'odoo' => [

@@ -28,6 +28,12 @@ final class Templates
     /** Subtipus de contacte per defecte: les fires ofereixen graus i cicles. */
     private const SUBTYPES = ['turisme' => [37], 'seguretat' => [37], 'cfgs' => [35]];
 
+    /**
+     * Consentiment obligatori per rebre comunicacions. Es desa al camp «Autorizacion del uso de datos»
+     * (res.partner.authorization) del contacte; en un contacte existent es marca si no ho estava.
+     */
+    public const COMMUNICATIONS_LABEL = "Accepto rebre comunicacions informatives de la Fundació UAB sobre els estudis que m'interessen.";
+
     /** Origen del contacte (uab.origin.contacto): 1 = Eventos. Mateix ID a PRE i PRO. */
     private const ORIGIN_EVENTS = 1;
 
@@ -62,6 +68,7 @@ final class Templates
                 $field('estudis', $studies, FormSchema::STUDIES, ['required' => true]),
                 $field('idioma', 'En quina llengua vols rebre la informació?', FormSchema::LANG, ['required' => true, 'default' => 'ca_ES']),
                 $field('fira', 'Fira', FormSchema::FAIR, ['default' => $fair['name']]),
+                $field('comunicacions', self::COMMUNICATIONS_LABEL, 'consent', ['required' => true, 'odoo_field' => 'authorization']),
                 $field('rgpd', 'He llegit i accepto la política de privacitat', 'consent', ['required' => true, 'url' => 'https://www.uab.cat/']),
             ],
             'odoo' => [

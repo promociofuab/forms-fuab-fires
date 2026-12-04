@@ -28,6 +28,10 @@ els seus enviaments queden en error (es poden reintentar des del panell un cop c
   i es desa a l'idioma de la fitxa del contacte (`lang`: `ca_ES`, `es_ES`, `en_GB`). És l'única dada d'un contacte existent
   que es canvia: la tria de la persona preval sobre l'idioma que tenia. Les plantilles de fira i el formulari nou per
   defecte l'inclouen, obligatori i amb Català marcat.
+- **Consentiment de comunicacions** a les plantilles de fira i al formulari nou per defecte: checkbox obligatori just
+  abans del de privacitat («Accepto rebre comunicacions informatives de la Fundació UAB sobre els estudis que
+  m'interessen.»). Marca el camp «Autorizacion del uso de datos» (`authorization`) del contacte, també en contactes
+  existents que no el tinguessin marcat.
 - **Sessió simulada per a proves en local** (`AUTH_DEV_USER`): entra al panell amb l'usuari indicat sense passar per
   l'SSO. Només funciona amb el servidor de desenvolupament de PHP (`php -S`) i des del mateix equip; en qualsevol altre cas
   s'ignora i cal l'SSO. El panell mostra «Sessió simulada» mentre està activa.

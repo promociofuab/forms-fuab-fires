@@ -56,6 +56,7 @@ final class FormSchema
         'city' => 'Població',
         'website' => 'Lloc web',
         'niu' => 'NIU',
+        'authorization' => "Autorització de l'ús de dades (consentiment de comunicacions)",
         'name' => 'Nom complet (si no es fan servir nom i cognoms)',
     ];
 

@@ -58,6 +58,9 @@ connexió i permisos.
 - **Camp «Idioma de contacte»**: tria entre Català, Español i English, que es desa a l'idioma del contacte (`lang`).
   A diferència de la resta de dades, també canvia l'idioma d'un contacte existent. L'«Idioma del contacte» de la
   configuració del formulari només s'aplica a contactes nous de formularis sense aquest camp.
+- **Consentiment de comunicacions**: les plantilles inclouen un checkbox obligatori, abans del de privacitat, mapat al
+  camp `authorization` («Autorizacion del uso de datos») del contacte. Qualsevol checkbox de consentiment es pot mapar
+  a un camp booleà d'Odoo des de l'editor.
 - **Formularis → Formulari solt**: títol, adreça (`/f/<slug>`), camps i configuració del contacte: **àmbit** i
   **subtipus** (obligatoris; el tipus es dedueix del subtipus), origen, etiquetes i idioma.
 - **Àmbits**: l'àmbit determina les visions i el subtipus dels contactes (definits a `src/Areas.php`):
