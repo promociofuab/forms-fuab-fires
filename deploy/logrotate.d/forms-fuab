@@ -1,0 +1,9 @@
+/var/log/forms-fuab/*.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+    su www-data www-data
+    create 640 www-data www-data
+}

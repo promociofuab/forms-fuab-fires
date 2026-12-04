@@ -110,6 +110,11 @@ php -S localhost:8000 -t public public/index.php
 
 Amb `APP_URL=http://localhost:8000`. Per provar l'SSO en local, `http://localhost:8000/login` també ha d'estar autoritzat al CAS.
 
+## Producció
+
+L'aplicació es publica a https://fires.fuab.cc (servidor de Hetzner) des de la branca `production`.
+Tot el que cal per instal·lar-la i actualitzar-la és a [deploy/README.md](deploy/README.md).
+
 ## nginx
 
 ```

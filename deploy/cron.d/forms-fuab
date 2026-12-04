@@ -1,0 +1,2 @@
+# Reintenta cada 15 minuts els enviaments que no han arribat a Odoo (instal·lar a /etc/cron.d/forms-fuab)
+*/15 * * * * www-data /usr/bin/php /srv/forms-fuab-fires/bin/retry-failed.php >> /var/log/forms-fuab/retry.log 2>&1

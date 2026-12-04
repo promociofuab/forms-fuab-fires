@@ -7,6 +7,12 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+### Afegit
+
+- **Desplegament a producció** (`deploy/`): configuració d'nginx de fires.fuab.cc, script d'actualització des de la
+  branca `production` (comprova la sintaxi PHP abans de posar en marxa la versió nova), cron de reintents a Odoo i
+  rotació del seu registre. Documentat a `deploy/README.md`.
+
 ## [1.0.0-beta] - 2026-12-04
 
 Primera versió beta per fer servir a les fires: es crea una fira, es trien els formularis (Turisme, Seguretat i/o
