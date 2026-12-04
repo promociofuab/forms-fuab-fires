@@ -25,9 +25,12 @@ fi
 
 sudo -u "$DEPLOY_USER" git reset --quiet --hard "origin/$BRANCH"
 
-# Permisos: el codi és de l'usuari de desplegament; només data/ és escrivible pel servidor web
-chown -R www-data:www-data "$APP/data"
-chmod 750 "$APP/data"
+# Permisos: el codi és de l'usuari de desplegament; només data/ és escrivible pel servidor web.
+# El grup de data/ és el de l'usuari de desplegament perquè git hi pugui gestionar els fitxers del repositori
+# (.gitkeep, .htaccess); sense això, el «git reset» falla. No li dona més privilegis dels que ja té: és
+# l'amo del codi que executa www-data. El bit setgid manté el grup als fitxers nous (p. ex., el diari de SQLite).
+chown -R www-data:"$DEPLOY_USER" "$APP/data"
+chmod 2770 "$APP/data"
 chown root:www-data "$APP/.env"
 chmod 640 "$APP/.env"
 

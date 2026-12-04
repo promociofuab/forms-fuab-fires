@@ -7,6 +7,11 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+### Corregit
+
+- **Script de desplegament**: el `git reset` fallava perquè l'usuari de desplegament no podia llegir `data/`. Ara
+  `data/` té el grup d'aquest usuari, amb permisos `2770`.
+
 ## [1.0.1-beta] - 2026-12-04
 
 Publicació a producció a https://fires.fuab.cc. No hi ha canvis en el funcionament de l'aplicació.
