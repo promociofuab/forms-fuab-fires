@@ -7,6 +7,11 @@ i el projecte fa servir [Versionat Semàntic](https://semver.org/lang/ca/).
 
 ## [Sense publicar]
 
+## [1.0.0-beta] - 2026-12-04
+
+Primera versió beta per fer servir a les fires: es crea una fira, es trien els formularis (Turisme, Seguretat i/o
+Cicles) i els contactes arriben a Odoo amb l'àmbit, els estudis, l'idioma, el consentiment i l'etiqueta de la fira.
+
 Canvi incompatible amb la configuració de la 0.2.0: cal triar l'àmbit de cada formulari existent. Fins que no es faci,
 els seus enviaments queden en error (es poden reintentar des del panell un cop configurat).
 
@@ -114,6 +119,7 @@ Primera versió funcional, verificada amb proves de punta a punta contra Odoo PR
 - Pàgina de diagnòstic de la connexió amb Odoo (versió, usuari i permisos).
 - Emmagatzematge en SQLite per defecte, amb suport opcional per a MySQL.
 
-[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.2.0...HEAD
+[Sense publicar]: https://github.com/promociofuab/forms-fuab-fires/compare/v1.0.0-beta...HEAD
+[1.0.0-beta]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.2.0...v1.0.0-beta
 [0.2.0]: https://github.com/promociofuab/forms-fuab-fires/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/promociofuab/forms-fuab-fires/releases/tag/v0.1.0

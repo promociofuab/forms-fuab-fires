@@ -127,9 +127,18 @@ La versió actual és al fitxer `VERSION` i es mostra al peu del panell. Els can
 - **MENOR** (0.**2**.0): funcionalitats noves compatibles amb l'existent.
 - **MAJOR** (**1**.0.0): canvis incompatibles (configuració, base de dades, URL públiques…).
   Mentre siguem a 0.x, els canvis incompatibles poden anar en una versió MENOR.
+- **Versions prèvies** (1.0.0-**beta**, 1.0.0-beta.2…): versions per provar abans de la definitiva.
+
+### Branques
+
+- **`develop`**: desenvolupament. Tots els canvis es fan i es proven aquí.
+- **`production`**: el que hi ha publicat al servidor de producció (Hetzner). Només hi entren versions tancades,
+  fusionant `develop`; no s'hi fan commits directes.
 
 Per publicar una versió:
 
-1. Mou les entrades de *[Sense publicar]* a una secció nova amb el número i la data al `CHANGELOG.md`.
-2. Actualitza el fitxer `VERSION`.
-3. Fes el commit i l'etiqueta: `git tag -a vX.Y.Z -m "Versió X.Y.Z"` i `git push --follow-tags`.
+1. A `develop`, mou les entrades de *[Sense publicar]* a una secció nova amb el número i la data al `CHANGELOG.md`.
+2. Actualitza el fitxer `VERSION` i fes el commit.
+3. Fusiona a producció: `git checkout production && git merge --ff-only develop`.
+4. Etiqueta i puja: `git tag -a vX.Y.Z -m "Versió X.Y.Z"` i `git push origin develop production --follow-tags`.
+5. Publica la branca `production` al servidor.
